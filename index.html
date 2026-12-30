@@ -15,6 +15,14 @@
     #overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
     #card { pointer-events: auto; background: rgba(255,251,235,.96); border: 4px solid #2b2b2b; border-radius: 24px; padding: 15px 22px 14px; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.12); max-width: 430px; max-height: calc(100% - 24px); overflow-y: auto; }
     #timePill { font-variant-numeric: tabular-nums; }
+    #trophyPill { background: rgba(255,243,184,.9); font-variant-numeric: tabular-nums; }
+    #trophyPill.bump { animation: trophyBump .5s ease; }
+    @keyframes trophyBump {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.3) rotate(-6deg); }
+      70% { transform: scale(.95) rotate(3deg); }
+      100% { transform: scale(1); }
+    }
     #leaderboard { margin-top: 6px; text-align: left; }
     #leaderboard .lb-title { font-size: 12px; font-weight: 900; letter-spacing: .08em; color: #7a6a4a; text-align: center; margin-bottom: 3px; }
     #leaderboard .lb-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(255,255,255,.7); border: 2px solid #e2d6b8; border-radius: 12px; padding: 3px 12px; margin-top: 3px; font-weight: 800; font-size: 15px; color: #2b2b2b; }
@@ -47,6 +55,7 @@
       <div class="pill" id="scorePill">Steps: 0 / 30</div>
       <div class="pill" id="timePill">Time: 0.00s</div>
       <div class="pill" id="bestPill">Best: --</div>
+      <div class="pill" id="trophyPill" title="Trophies won">🏆 0</div>
     </div>
     <div id="overlay">
       <div id="card">
@@ -74,6 +83,7 @@
       const scorePill = document.getElementById('scorePill');
       const timePill = document.getElementById('timePill');
       const bestPill = document.getElementById('bestPill');
+      const trophyPill = document.getElementById('trophyPill');
       const leaderboardEl = document.getElementById('leaderboard');
       const overlay = document.getElementById('overlay');
       const titleEl = document.getElementById('title');
@@ -109,6 +119,7 @@
       const WAVE_FADE = 24;          // frames for the wave to fade away
       const LB_KEY = 'slinkyStairs.leaderboard.v1'; // localStorage key for the top-3 time leaderboard
       const LB_SIZE = 3;             // keep best, second and third run times
+      const TROPHY_KEY = 'slinkyStairs.trophies.v1'; // localStorage key for the total trophies won
 
       // State
       let steps = [];
@@ -124,6 +135,7 @@
       let runStart = 0;              // performance.now() when the current run began
       let runTime = 0;               // seconds elapsed in the current run
       let leaderboard = [];          // sorted best times (seconds), max LB_SIZE entries
+      let trophies = 0;              // total wins (trophies) across all runs, saved in localStorage
 
       // The slinky is a standing spring coil. It stays upright, squishes while you
       // hold, then springs into an arch across the next stair(s) and flips over
@@ -362,6 +374,19 @@
         try { localStorage.setItem(LB_KEY, JSON.stringify(leaderboard)); } catch (e) { /* storage unavailable */ }
       }
 
+      function loadTrophies() {
+        try {
+          const n = parseInt(localStorage.getItem(TROPHY_KEY), 10);
+          return (isFinite(n) && n > 0) ? n : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function saveTrophies() {
+        try { localStorage.setItem(TROPHY_KEY, String(trophies)); } catch (e) { /* storage unavailable */ }
+      }
+
       function renderLeaderboard(highlightRank) {
         // highlightRank is the 1-based rank of the run just finished (0 / undefined = none)
         const labels = ['1st', '2nd', '3rd'];
@@ -384,6 +409,7 @@
         scorePill.textContent = 'Steps: ' + Math.min(score, GOAL_STEPS) + ' / ' + GOAL_STEPS;
         timePill.textContent = 'Time: ' + fmtTime(runTime);
         bestPill.textContent = 'Best: ' + (leaderboard.length ? fmtTime(leaderboard[0]) : '--');
+        trophyPill.textContent = '🏆 ' + trophies;
       }
 
       function showStart() {
@@ -428,7 +454,13 @@
         leaderboard = leaderboard.slice(0, LB_SIZE);
         saveLeaderboard();
         const rank = leaderboard.indexOf(runTime) + 1; // 0 if it didn't make the top 3
+        // Winning earns a trophy: bump and save the lifetime trophy counter.
+        trophies++;
+        saveTrophies();
         updateUI();
+        trophyPill.classList.remove('bump');
+        void trophyPill.offsetWidth; // restart the bump animation
+        trophyPill.classList.add('bump');
         overlay.style.display = 'flex';
         titleEl.textContent = 'YOU WIN!';
         titleEl.style.color = '#f0a400';
@@ -436,7 +468,8 @@
           ? 'You made it to the end in record time! New personal best!'
           : 'You made it to the end. Trophy earned!';
         cardScore.textContent = (isNewBest ? 'NEW BEST! ' : '') + 'Time: ' + fmtTime(runTime) +
-          '  -  ' + (rank ? '#' + rank + ' on your leaderboard' : 'outside the top 3');
+          '  -  ' + (rank ? '#' + rank + ' on your leaderboard' : 'outside the top 3') +
+          '  -  🏆 ' + trophies + (trophies === 1 ? ' trophy' : ' trophies');
         line2.style.display = 'none';
         renderLeaderboard(rank);
         btn.textContent = 'PLAY AGAIN';
@@ -1364,6 +1397,7 @@
 
       // Boot
       leaderboard = loadLeaderboard();
+      trophies = loadTrophies();
       makeClouds();
       makeSteps();
       placeSlinkyOnStart();

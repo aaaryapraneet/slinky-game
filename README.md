@@ -44,6 +44,10 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 - **Timer + personal leaderboard** – a live timer runs in the top bar; winning
   runs are added to your personal top-3 leaderboard, saved in the browser's
   `localStorage` (`slinkyStairs.leaderboard.v1`). The board is per browser/origin.
+- **Trophy counter** – the 🏆 pill in the top bar counts every win. It goes up by
+  one each time you reach the goal (the win card also shows the total) and is
+  saved in `localStorage` (`slinkyStairs.trophies.v1`), so it carries across
+  sessions. Losing a run does not add a trophy.
 - **"Infinite" stairs** – a fixed pool of 18 stairs is recycled as it leaves the
   screen, so the staircase looks endless but is not actually infinite.
 
@@ -91,6 +95,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | Version | Notes |
 | --- | --- |
 | `v1.0` | First GitHub version: standing spring coil, arch + flip hops, charge-based jump power, animated faces, one-stair wave hazard, timer and top-3 leaderboard. |
+| `v1.1` | Adds the lifetime trophy counter (🏆 pill in the top bar, increments on every win and is saved in `localStorage`). |
 
 ## Tuning cheat sheet
 
