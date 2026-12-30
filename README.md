@@ -1,8 +1,8 @@
 # Slinky Stairs
 
 A tiny, single-file 2D browser game: bounce a springy cartoon slinky down wooden
-stairs inside a house, dodge hazards across 5 levels, earn trophies, buy upgrades
-and beat your best time.
+stairs inside a house, dodge hazards across 5 themed levels, earn trophies, buy
+upgrades, rebirth for bigger rewards, and take on the storm boss in a sky ship.
 
 No build step, no server, no dependencies, no external images or libraries —
 everything lives in `index.html` (HTML + CSS + JS + Canvas).
@@ -23,8 +23,9 @@ The online version is published automatically from `main` by GitHub Pages
 | Hold **Arrow Left** | Squish and charge a jump **up** the stairs (backwards) |
 | Release | Spring into an arch over the next stair(s) and flip onto the landing stair |
 | **BOING! / RETRY LEVEL / NEXT LEVEL ▶** button (or any key after a run ends) | Start a run / retry the level / go to the next level |
-| **🗺️ Levels** button | Open the level menu (pauses a run; closes with BACK, Esc or a backdrop click) |
+| **🗺️ Levels** button | Open the level menu (also where REBIRTH lives; pauses a run; closes with BACK, Esc or a backdrop click) |
 | **🛠️ Upgrades** button | Open the upgrades shop (also pauses a run) |
+| **Boss level:** Arrow keys / WASD or click-tap-drag | Fly the sky ship around and dodge the boss's projectiles |
 
 Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stairs up).
 
@@ -50,13 +51,33 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   landing.
 - **"Infinite" stairs** – a fixed pool of 18 stairs is recycled as it leaves the
   screen, so the staircase looks endless but is not actually infinite.
-- **Levels** – the game has 5 levels. Each one is longer, pays more trophies and
-  adds a hazard to dodge. Win a level to unlock the next; the win screen lets you
-  **RETRY LEVEL** or go to the **NEXT LEVEL ▶**. The 🗺️ **Levels** button (top
-  bar, or beside BOING! on the cards) opens the level menu, which shows each
-  level's length, reward and hazards; picking a level starts a fresh run on it.
-  Opening the level or upgrades menu mid-run pauses the game and the timer.
-  Progress is saved in `localStorage` (`slinkyStairs.levels.v1`).
+- **Levels** – the game has 5 stair levels plus a hidden boss level. Each stair
+  level is longer, pays more trophies and adds a hazard to dodge. Win a level to
+  unlock the next; the win screen lets you **RETRY LEVEL** or go to the
+  **NEXT LEVEL ▶**. The 🗺️ **Levels** button (top bar, or beside BOING! on the
+  cards) opens the level menu, which shows each level's length, reward and
+  hazards; picking a level starts a fresh run on it. Opening the level or
+  upgrades menu mid-run pauses the game and the timer. Progress is saved in
+  `localStorage` (`slinkyStairs.levels.v1`).
+- **Rebirth** – the bottom of the Levels menu tracks your *total trophies earned*
+  (all-time, never spent). Once you've earned **10 in total** you can **REBIRTH**
+  (press the button twice to confirm): it resets everything you own — trophy
+  balance, all upgrades and level progress — and in return **doubles the trophies
+  every level pays out** (×2, then ×4, then ×8, ...) and unlocks the **Boss
+  level**. Each further rebirth needs 10 more total trophies (10, 20, 30, ...).
+  Rebirths and lifetime trophies are saved in `localStorage`
+  (`slinkyStairs.rebirth.v1`); personal best times are kept.
+- **Boss level: Storm Staircase** – unlocked with your first rebirth (and scaled by
+  rebirths). The natural hazards merge into one storm boss: a storm cloud with
+  fire tufts, an angry face and a spinning tornado belly. You fly a **sky ship**
+  (the slinky is the pilot inside the glass dome) and must dodge everything the
+  boss throws — water blobs, fireballs and mini tornadoes — until the **STORM
+  POWER** bar runs out (~21 s). Survive and you win **10 trophies × your rebirth
+  multiplier**; get hit and your shield (if you own one) absorbs it, otherwise
+  the run ends. Higher rebirths mean more projectiles per volley, faster throws
+  and a shorter gap between volleys.
+  - **Ship controls:** Arrow keys or WASD to fly, or click/tap-drag on the canvas
+    to steer toward the pointer. One key press (or tap) restarts after a loss.
 - **Hazards** – every hazard targets the stair you were standing on when its
   warning ends: leave that stair (hop up, hop down or jump away) before it
   strikes and you're safe. A banner at the top-right announces each one.
@@ -87,10 +108,14 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 | 3 | Candlelit Attic | Rough plank walls, A-frame rafters and collar beam, round night-sky window with moon, bare hanging bulb, crates, cobwebs; pale pine stairs | 54 | 🏆 3 | 🌊 wave + 🌪️ tornado + 🔥 fire |
 | 4 | Creaky Cellar | Cold stone brick walls, ceiling joists, barred window with a light shaft, shelf of jars, cobweb; dark oak stairs | 68 | 🏆 4 | all three, 1.25× faster |
 | 5 | Grand Staircase | Crimson damask wall with gold lattice, chandelier, arched window with drapes, gilded frames, dark wainscot; mahogany stairs with a crimson-and-gold carpet runner | 84 | 🏆 5 | all three, 1.5× faster |
+| 👹 Boss | **Boss: Storm Staircase** (unlocked by rebirthing) | Stormy sky arena, sky-ship flight | Boss fight (~21 s, survive) | 🏆 10 (× multiplier) | the boss throws 🌊 water, 🔥 fire and 🌪️ tornado projectiles |
 
-Win a level to unlock the next one. Beating level 5 clears the game ("You beat
-every level!") and you can keep replaying any unlocked level for faster times
-and trophies.
+All rewards are multiplied by your rebirth multiplier (×1, ×2, ×4, ×8, ...).
+Win a level to unlock the next one. Beating level 5 clears the stair levels
+("You beat every level!") and you can keep replaying any unlocked level for
+faster times and trophies. Rebirth resets the stair levels back to level 1 (and
+wipes trophies/upgrades) but keeps the boss unlocked, upgrades every reward by
+your multiplier, and needs 10 more total trophies each time.
 
 ### Upgrades
 
@@ -112,7 +137,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v2.1`).
+- **`main`** – the latest stable version (currently `v3.0`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -150,6 +175,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 | `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
+| `v3.0` | **Rebirth + Boss level.** Rebirth panel in the Level menu: earn 10 total trophies (then 20, 30, ...) to reset trophies/upgrades/levels and double all trophy rewards (×2, ×4, ×8, ...). Rebirth unlocks the **Boss: Storm Staircase** — a storm-cloud boss (wave + tornado + fire) throws water, fire and tornado projectiles at your sky ship, which you fly with arrows/WASD or by dragging, surviving until its STORM POWER bar empties for 10 trophies × multiplier. |
 
 ## Tuning cheat sheet
 
@@ -165,6 +191,8 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `drawBackdrop()` (plus `drawHouse`, `drawHallway`, `drawAttic`, `drawCellar`, `drawGrand`) – per-level background art selected by `LEVELS[i].theme`
 - `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
 - `QUICK_CHARGE_MUL`, `QUICK_HOP_MUL` – Quick Spring speed multipliers per level
+- `BOSS_TIME`, `BOSS_REWARD`, `rebirthNeed()` – boss fight length, boss reward, and the total trophies needed for the next rebirth (10 × (rebirths + 1))
+- `trophyMultiplier()` – `2^rebirths`, the reward multiplier applied to every level's payout
 - Jump count formula in `beginHop()` – `1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))` stairs down
 - `h1` in `beginHop()` – height of the arch (boosted by Super Spring)
 - Spring constants in `tick()` – `heightV`/`leanV` lines control the squish and wobble

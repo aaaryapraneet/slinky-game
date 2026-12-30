@@ -39,6 +39,13 @@
     .lv-go { flex: none; font-family: inherit; font-weight: 900; font-size: 13px; padding: 6px 8px; border-radius: 11px; border: 2.5px solid #2b2b2b; background: #7ED957; color: #1f4d12; cursor: pointer; box-shadow: 0 3px 0 #2b2b2b; white-space: nowrap; }
     .lv-go:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b2b2b; }
     .lv-go:disabled { cursor: default; background: #eee6d2; color: #8f8674; border-color: #b9ad95; box-shadow: 0 3px 0 #cfc4ad; }
+    #rebirthPanel { margin-top: 7px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: #2b2545; border: 2px solid #2b2b2b; border-radius: 14px; padding: 6px 8px 6px 12px; }
+    #rebirthInfo { font-size: 12px; font-weight: 800; line-height: 1.3; color: #ffeaa0; }
+    #rebirthInfo small { display: block; color: #cfd3ff; font-size: 11px; font-weight: 700; }
+    #rebirthBtn { flex: none; font-family: inherit; font-weight: 900; font-size: 13px; padding: 7px 10px; border-radius: 11px; border: 2.5px solid #2b2b2b; background: linear-gradient(#ffd36b, #ff9f43); color: #3a1c00; cursor: pointer; box-shadow: 0 3px 0 #2b2b2b; white-space: nowrap; }
+    #rebirthBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b2b2b; }
+    #rebirthBtn:disabled { cursor: default; background: #6c6a8a; color: #cfcbe6; border-color: #1e1b33; box-shadow: 0 3px 0 #1e1b33; }
+    #rebirthBtn.armed { background: linear-gradient(#ff8a8a, #ff4d4d); color: #fff; }
     .up-item { display: flex; align-items: center; gap: 8px; text-align: left; background: #fff; border: 2px solid #e2d6b8; border-radius: 14px; padding: 5px 8px; margin-top: 5px; }
     .up-item.owned { background: #eafbe4; border-color: #9bd48a; }
     .up-ico { font-size: 22px; width: 30px; text-align: center; flex: none; }
@@ -142,6 +149,10 @@
         <h1>LEVELS</h1>
         <p id="levelsHint">Win a level to unlock the next: longer stairs, more trophies, new hazards!</p>
         <div id="levelsList"></div>
+        <div id="rebirthPanel">
+          <div id="rebirthInfo"></div>
+          <button id="rebirthBtn" type="button">REBIRTH</button>
+        </div>
         <button id="levelsClose" type="button">BACK</button>
       </div>
     </div>
@@ -176,6 +187,8 @@
       const levelsCard = document.getElementById('levelsCard');
       const levelsList = document.getElementById('levelsList');
       const levelsClose = document.getElementById('levelsClose');
+      const rebirthInfo = document.getElementById('rebirthInfo');
+      const rebirthBtn = document.getElementById('rebirthBtn');
       const nextBtn = document.getElementById('nextBtn');
       const toastEl = document.getElementById('toast');
       const leaderboardEl = document.getElementById('leaderboard');
@@ -220,6 +233,9 @@
       const TROPHY_KEY = 'slinkyStairs.trophies.v1'; // localStorage key for the spendable trophy balance
       const UPG_KEY = 'slinkyStairs.upgrades.v1';    // localStorage key for owned upgrade levels
       const LEVEL_KEY = 'slinkyStairs.levels.v1';    // localStorage key for unlocked / selected level
+      const REBIRTH_KEY = 'slinkyStairs.rebirth.v1'; // localStorage key for rebirths + lifetime trophies
+      const BOSS_REWARD = 10;        // base trophies for beating the boss (multiplied by rebirths)
+      const BOSS_TIME = 1260;        // frames (~21s at 60fps) the storm boss lasts: survive this long to win
 
       // Levels: each one is longer, pays more trophies and adds a hazard to dodge.
       // hazards: which hazards are active; rate: speeds up hazards and their timers.
@@ -233,20 +249,28 @@
         { name: 'Creaky Cellar', theme: 'cellar', goal: 68, reward: 4, hazards: ['wave', 'tornado', 'fire'], rate: 1.25,
           desc: 'Cold stone walls and a barred window; all three hazards, faster.' },
         { name: 'Grand Staircase', theme: 'grand', runner: true, goal: 84, reward: 5, hazards: ['wave', 'tornado', 'fire'], rate: 1.5,
-          desc: 'Crimson and gold with a chandelier: every hazard at top speed.' }
+          desc: 'Crimson and gold with a chandelier: every hazard at top speed.' },
+        // Boss level: unlocked by rebirthing. A storm made of every hazard throws things at your sky ship.
+        { name: 'Boss: Storm Staircase', theme: 'storm', boss: true, goal: 0, reward: BOSS_REWARD, hazards: ['wave', 'tornado', 'fire'], rate: 1,
+          desc: 'Rebirth bonus! Fly the sky ship and dodge everything the storm boss throws until his storm runs out.' }
       ];
+      const BOSS_INDEX = LEVELS.length - 1;   // the boss is the last entry in LEVELS
+      const NORMAL_LEVELS = LEVELS.length - 1; // the stair levels before the boss
       // Per-hazard timing (frames at 60fps) and warning banner info.
       const HAZARD_BASE = {
         wave:    { interval: 600, warn: 115, label: 'WAVE COMING!',    color: '#4fc3ff', text: '#10324a' },
         tornado: { interval: 520, warn: 110, label: 'TORNADO COMING!', color: '#c4ced8', text: '#1f2a36' },
         fire:    { interval: 470, warn: 100, label: 'FIRE INCOMING!',  color: '#ffb04d', text: '#4a2200' }
       };
-      const HAZARD_ICON = { wave: '🌊', tornado: '🌪️', fire: '🔥' };
+      const HAZARD_ICON = { wave: '🌊', tornado: '🌪️', fire: '🔥', boss: '👹' };
       const HAZARD_DEFEAT = {
         wave:    { title: 'SPLASH!',    color: '#3aa7ff', msg: 'The wave hit you! Climb 1 stair back (Arrow Left) to dodge it.' },
         tornado: { title: 'SWIRLED!',   color: '#7c8ea0', msg: 'The tornado spun you around! Hop off the highlighted stair before it arrives.' },
-        fire:    { title: 'SCORCHED!',  color: '#ff7a2d', msg: 'Ouch! Jump off the highlighted stair before the fire bursts.' }
+        fire:    { title: 'SCORCHED!',  color: '#ff7a2d', msg: 'Ouch! Jump off the highlighted stair before the fire bursts.' },
+        boss:    { title: 'STORMED!',   color: '#9a8cff', msg: 'The storm boss knocked your ship out of the sky! Fly with the arrow keys or drag to dodge.' }
       };
+      const DEFAULT_HINT = 'Hold longer = bigger jump. Arrow Left = up, Arrow Down = down. Leave the highlighted stair before a hazard strikes!';
+      const BOSS_HINT = 'Arrow keys / WASD or drag to fly the ship. Dodge everything the boss throws until the STORM POWER bar runs out!';
 
       // Upgrades shop: bought with trophies earned by winning runs.
       // costs[i] = trophy price of level i+1 (so the array length is the max level).
@@ -293,6 +317,21 @@
       let toastTimer = null;         // timeout id for the toast message
       let hazards = [];              // active hazards for the current run
       let hazardTimers = { wave: Infinity, tornado: Infinity, fire: Infinity }; // frames until each hazard spawns
+      let rebirths = 0;              // number of rebirths (each doubles trophy rewards and keeps the boss unlocked)
+      let lifetimeTrophies = 0;      // total trophies earned across all time (the rebirth meter; never spent)
+      let bossActive = false;        // boss level (sky ship) in progress
+      let pointerActive = false;     // pointer held on the canvas (steers the boss-level ship)
+      const pointer = { x: 0, y: 0 };
+      const bossKeys = { left: false, right: false, up: false, down: false };
+      const BOSS_KEYMAP = {
+        ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+        ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down'
+      };
+      // Storm boss + player sky ship (boss level only; uses screen coordinates)
+      const boss = {
+        x: 730, y: 236, t: 0, duration: BOSS_TIME, throwTimer: 100, volley: 0, flash: 0, phase: 0, projectiles: []
+      };
+      const ship = { x: 240, y: 360, vx: 0, vy: 0, r: 24, tilt: 0, invuln: 0, thrust: 1 };
 
       // The slinky is a standing spring coil. It stays upright, squishes while you
       // hold, then springs into an arch across the next stair(s) and flips over
@@ -522,14 +561,45 @@
         try { localStorage.setItem(TROPHY_KEY, String(trophies)); } catch (e) { /* storage unavailable */ }
       }
 
-      // ---------- Level progress + level menu ----------
+      // ---------- Rebirth + level progress + level menu ----------
+      function loadRebirth() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(REBIRTH_KEY) || '{}') || {};
+          const r = parseInt(raw.rebirths, 10);
+          const lt = parseInt(raw.lifetime, 10);
+          rebirths = (isFinite(r) && r > 0) ? Math.min(r, 12) : 0;
+          lifetimeTrophies = (isFinite(lt) && lt > 0) ? lt : 0;
+        } catch (e) {
+          rebirths = 0;
+          lifetimeTrophies = 0;
+        }
+      }
+
+      function saveRebirth() {
+        try { localStorage.setItem(REBIRTH_KEY, JSON.stringify({ rebirths, lifetime: lifetimeTrophies })); } catch (e) { /* storage unavailable */ }
+      }
+
+      // Each rebirth doubles the trophies every level pays out (×1, ×2, ×4, ×8...).
+      function trophyMultiplier() { return Math.pow(2, rebirths); }
+      // Rebirth 1 needs 10 trophies earned in total, rebirth 2 needs 20, rebirth 3 needs 30, ...
+      function rebirthNeed() { return 10 * (rebirths + 1); }
+      // Trophies a level actually pays out right now (base reward × rebirth multiplier).
+      function rewardFor(i) { return (LEVELS[i] ? LEVELS[i].reward : 0) * trophyMultiplier(); }
+      function bossUnlocked() { return rebirths >= 1; }
+      function levelLocked(i) {
+        const L = LEVELS[i];
+        if (!L) return true;
+        return L.boss ? !bossUnlocked() : i >= levelsUnlocked;
+      }
+
       function loadLevelProgress() {
         try {
           const raw = JSON.parse(localStorage.getItem(LEVEL_KEY) || '{}') || {};
           const unlocked = parseInt(raw.unlocked, 10);
           const selected = parseInt(raw.selected, 10);
-          levelsUnlocked = (isFinite(unlocked) && unlocked > 0) ? Math.min(unlocked, LEVELS.length) : 1;
-          levelIndex = (isFinite(selected) && selected >= 0) ? Math.min(selected, levelsUnlocked - 1) : 0;
+          levelsUnlocked = (isFinite(unlocked) && unlocked > 0) ? Math.min(unlocked, NORMAL_LEVELS) : 1;
+          levelIndex = (isFinite(selected) && selected >= 0) ? Math.min(selected, LEVELS.length - 1) : 0;
+          if (levelLocked(levelIndex)) levelIndex = 0;
         } catch (e) {
           levelsUnlocked = 1;
           levelIndex = 0;
@@ -543,29 +613,75 @@
       function currentLevel() { return LEVELS[levelIndex] || LEVELS[0]; }
 
       function renderLevelMenu() {
+        const mult = trophyMultiplier();
         let html = '';
         for (let i = 0; i < LEVELS.length; i++) {
           const L = LEVELS[i];
-          const locked = i >= levelsUnlocked;
+          const locked = levelLocked(i);
           const isCurrent = i === levelIndex;
           const haz = L.hazards.map(t => HAZARD_ICON[t]).join(' ');
           const hazNames = L.hazards.join(', ');
+          const reward = rewardFor(i);
+          const meta = L.boss
+            ? 'BOSS · 🏆 ' + reward + ' trophies · ' + haz
+            : L.goal + ' stairs · 🏆 ' + reward + (reward === 1 ? ' trophy' : ' trophies') + (mult > 1 ? ' (×' + mult + ')' : '') + ' · ' + haz;
+          const lockLabel = L.boss ? 'NEED REBIRTH' : 'LOCKED';
           html += '<div class="lv-item' + (isCurrent ? ' current' : '') + (locked ? ' locked' : '') + '">' +
-            '<div class="lv-num"><small>LEVEL</small>' + (i + 1) + '</div>' +
+            '<div class="lv-num">' + (L.boss ? '<small>BOSS</small>👹' : '<small>LEVEL</small>' + (i + 1)) + '</div>' +
             '<div class="lv-info"><div class="lv-name">' + (locked ? '🔒 ' : '') + L.name + '</div>' +
-            '<div class="lv-meta" title="' + hazNames + '">' + L.goal + ' stairs · 🏆 ' + L.reward + (L.reward === 1 ? ' trophy' : ' trophies') + ' · ' + haz + '</div>' +
+            '<div class="lv-meta" title="' + hazNames + '">' + meta + '</div>' +
             (isCurrent ? '<div class="lv-desc">' + L.desc + '</div>' : '') + '</div>' +
             (locked
-              ? '<button type="button" class="lv-go" disabled>LOCKED</button>'
+              ? '<button type="button" class="lv-go" disabled>' + lockLabel + '</button>'
               : '<button type="button" class="lv-go" data-level="' + i + '">PLAY ▶</button>') +
             '</div>';
         }
         levelsList.innerHTML = html;
+        renderRebirthPanel();
+      }
+
+      // Rebirth panel at the bottom of the level menu
+      let rebirthArmed = false;
+      let rebirthArmTimer = null;
+      function renderRebirthPanel() {
+        const need = rebirthNeed(), mult = trophyMultiplier();
+        const can = lifetimeTrophies >= need;
+        clearTimeout(rebirthArmTimer);
+        rebirthArmed = false;
+        rebirthBtn.classList.remove('armed');
+        rebirthInfo.innerHTML = 'Rebirths: ' + rebirths + ' · trophy rewards ×' + mult +
+          '<small>Total trophies earned: ' + lifetimeTrophies + ' / ' + need +
+          (can ? ' — ready to rebirth!' : ' for the next rebirth') + '</small>';
+        if (can) {
+          rebirthBtn.disabled = false;
+          rebirthBtn.textContent = 'REBIRTH → ×' + (mult * 2) + ' 🌀';
+        } else {
+          rebirthBtn.disabled = true;
+          rebirthBtn.textContent = 'NEED ' + need + ' TOTAL';
+        }
+      }
+
+      function doRebirth() {
+        if (lifetimeTrophies < rebirthNeed()) return;
+        rebirths++;
+        // Rebirth resets everything you own: trophies, upgrades and level progress.
+        trophies = 0;
+        upgrades = { shield: 0, spring: 0, quick: 0 };
+        levelsUnlocked = 1;
+        levelIndex = 0;
+        saveTrophies();
+        saveUpgrades();
+        saveLevelProgress();
+        saveRebirth();
+        updateUI();
+        renderLevelMenu();
+        bouncePill();
+        showToast('🌀 REBIRTH ' + rebirths + '! Trophies are now ×' + trophyMultiplier() + ' — the Boss level is unlocked!', 3400);
       }
 
       // Pick a level and start a fresh run on it.
       function startLevel(i) {
-        if (i < 0 || i >= levelsUnlocked) return;
+        if (i < 0 || i >= LEVELS.length || levelLocked(i)) return;
         levelIndex = i;
         saveLevelProgress();
         if (levelsOpen) { levelsOpen = false; levelsEl.style.display = 'none'; }
@@ -707,7 +823,12 @@
       }
 
       function updateUI() {
-        scorePill.textContent = 'Lv ' + (levelIndex + 1) + ' · ' + Math.min(score, goalSteps) + ' / ' + goalSteps;
+        if (bossActive) {
+          const left = Math.max(0, Math.ceil((1 - boss.t / boss.duration) * 100));
+          scorePill.textContent = '👹 Boss · Storm ' + left + '%';
+        } else {
+          scorePill.textContent = 'Lv ' + (levelIndex + 1) + ' · ' + Math.min(score, goalSteps) + ' / ' + goalSteps;
+        }
         timePill.textContent = 'Time: ' + fmtTime(runTime);
         bestPill.textContent = 'Best: ' + (leaderboard.length ? fmtTime(leaderboard[0]) : '--');
         trophyPill.textContent = '🏆 ' + trophies +
@@ -719,8 +840,12 @@
         overlay.style.display = 'flex';
         titleEl.textContent = 'SLINKY STAIRS';
         titleEl.style.color = '#ff5a7a';
-        line1.textContent = 'Level ' + (levelIndex + 1) + ': ' + L.name + ' — ' + L.goal +
-          ' wooden stairs, 🏆 ' + L.reward + (L.reward === 1 ? ' trophy' : ' trophies') + ' to win.';
+        if (L.boss) {
+          line1.textContent = 'Boss: ' + L.name.replace('Boss: ', '') + ' — fly the sky ship and outlast the storm for 🏆 ' + rewardFor(levelIndex) + ' trophies!';
+        } else {
+          line1.textContent = 'Level ' + (levelIndex + 1) + ': ' + L.name + ' — ' + L.goal +
+            ' wooden stairs, 🏆 ' + rewardFor(levelIndex) + (rewardFor(levelIndex) === 1 ? ' trophy' : ' trophies') + ' to win.';
+        }
         line2.style.display = '';
         cardScore.textContent = '';
         renderLeaderboard(0);
@@ -731,6 +856,7 @@
 
       function showGameOver(reason) {
         const def = HAZARD_DEFEAT[reason] || { title: 'BONK!', color: '#ff7a3d', msg: 'Your slinky took a tumble.' };
+        const wasBoss = bossActive || reason === 'boss';
         gameOver = true;
         started = false;
         runTime = Math.max(0, (performance.now() - runStart) / 1000);
@@ -739,10 +865,12 @@
         titleEl.textContent = def.title;
         titleEl.style.color = def.color;
         line1.textContent = def.msg;
-        cardScore.textContent = 'Steps: ' + Math.min(score, goalSteps) + ' / ' + goalSteps + '  -  Time: ' + fmtTime(runTime);
+        cardScore.textContent = wasBoss
+          ? 'Storm survived: ' + Math.max(0, Math.round((boss.t / boss.duration) * 100)) + '%  -  Time: ' + fmtTime(runTime)
+          : 'Steps: ' + Math.min(score, goalSteps) + ' / ' + goalSteps + '  -  Time: ' + fmtTime(runTime);
         line2.style.display = 'none';
         renderLeaderboard(0);
-        btn.textContent = 'AGAIN!';
+        btn.textContent = wasBoss ? 'TRY AGAIN' : 'AGAIN!';
         nextBtn.style.display = 'none';
         hint.style.opacity = '0';
       }
@@ -760,42 +888,62 @@
         leaderboard = leaderboard.slice(0, LB_SIZE);
         saveLeaderboard();
         const rank = leaderboard.indexOf(runTime) + 1; // 0 if it didn't make the top 3
-        // Winning pays out this level's trophy reward and unlocks the next level.
-        const reward = L.reward;
+        // Winning pays out this level's reward × rebirth multiplier; every trophy earned
+        // also counts towards the lifetime total that fuels the next rebirth.
+        const mult = trophyMultiplier();
+        const reward = rewardFor(levelIndex);
         trophies += reward;
+        lifetimeTrophies += reward;
         saveTrophies();
-        const hasNext = levelIndex + 1 < LEVELS.length;
-        const justUnlocked = hasNext && levelsUnlocked < levelIndex + 2;
-        if (justUnlocked) levelsUnlocked = Math.min(LEVELS.length, levelIndex + 2);
+        saveRebirth();
+        // Stair levels unlock the next stair level; the boss has no "next".
+        const hasNext = !L.boss && levelIndex + 1 < NORMAL_LEVELS;
+        let justUnlocked = false;
+        if (!L.boss) {
+          justUnlocked = hasNext && levelsUnlocked < levelIndex + 2;
+          if (levelsUnlocked < levelIndex + 2) levelsUnlocked = Math.min(NORMAL_LEVELS, levelIndex + 2);
+        }
         saveLevelProgress();
         updateUI();
         bouncePill();
         overlay.style.display = 'flex';
-        titleEl.textContent = 'LEVEL ' + (levelIndex + 1) + ' CLEAR!';
-        titleEl.style.color = '#f0a400';
-        let msg = isNewBest
-          ? 'Record time! +' + reward + (reward === 1 ? ' trophy' : ' trophies') + ' earned.'
-          : 'Level cleared! +' + reward + (reward === 1 ? ' trophy' : ' trophies') + ' earned.';
-        if (justUnlocked) msg += ' Level ' + (levelIndex + 2) + ' unlocked!';
-        else if (!hasNext) msg += ' You beat every level!';
+        titleEl.textContent = L.boss ? 'BOSS DEFEATED!' : 'LEVEL ' + (levelIndex + 1) + ' CLEAR!';
+        titleEl.style.color = L.boss ? '#9a8cff' : '#f0a400';
+        const bonus = mult > 1 ? ' (×' + mult + ' rebirth bonus)' : '';
+        let msg;
+        if (L.boss) {
+          msg = (isNewBest ? 'Record time! ' : '') + 'You out-flew the storm boss! +' + reward +
+            (reward === 1 ? ' trophy' : ' trophies') + ' earned' + bonus + '.';
+        } else {
+          msg = (isNewBest ? 'Record time! ' : 'Level cleared! ') + '+' + reward +
+            (reward === 1 ? ' trophy' : ' trophies') + ' earned' + bonus + '.';
+          if (justUnlocked) msg += ' Level ' + (levelIndex + 2) + ' unlocked!';
+          else if (!hasNext) msg += ' You beat every level!';
+        }
+        if (lifetimeTrophies >= rebirthNeed()) msg += ' Rebirth ready in the Levels menu!';
         line1.textContent = msg;
         cardScore.textContent = (isNewBest ? 'NEW BEST! ' : '') + 'Time: ' + fmtTime(runTime) +
           '  -  ' + (rank ? '#' + rank + ' on your leaderboard' : 'outside the top 3') +
           '  -  🏆 ' + trophies;
         line2.style.display = 'none';
         renderLeaderboard(rank);
-        btn.textContent = 'RETRY LEVEL';
+        btn.textContent = L.boss ? 'PLAY AGAIN' : 'RETRY LEVEL';
         nextBtn.style.display = hasNext ? 'inline-block' : 'none';
         if (hasNext) nextBtn.textContent = 'NEXT LEVEL ▶';
         hint.style.opacity = '0';
-        const c = slinkyCenter();
-        spawnBurst(c.x, c.y);
-        spawnBurst(c.x + 40, c.y - 20);
+        if (!L.boss) {
+          const c = slinkyCenter();
+          spawnBurst(c.x, c.y);
+          spawnBurst(c.x + 40, c.y - 20);
+        } else {
+          spawnBurst(ship.x, ship.y);
+          spawnBurst(boss.x, boss.y);
+        }
       }
 
       function resetGame() {
         const L = currentLevel();
-        goalSteps = L.goal;
+        goalSteps = L.goal || 0;
         score = 0;
         gameOver = false;
         started = true;
@@ -803,12 +951,26 @@
         shake = 0;
         runTime = 0;
         runStart = performance.now();
+        bossActive = false;
+        pointerActive = false;
+        bossKeys.left = bossKeys.right = bossKeys.up = bossKeys.down = false;
+        shieldLeft = upgrades.shield || 0; // Wave Shield gives one saved hit per run
+        hint.textContent = L.boss ? BOSS_HINT : DEFAULT_HINT;
+        if (L.boss) {
+          slinky.mode = 'idle';
+          hazards = [];
+          stars = [];
+          startBoss();
+          updateUI();
+          overlay.style.display = 'none';
+          hint.style.opacity = '1';
+          return;
+        }
         makeSteps();
         placeSlinkyOnStart();
         slinky.dir = 1;
         score = Math.max(0, slinky.maxStepIndex - startStepIndex); // progress = actual stairs descended
         resetHazards();
-        shieldLeft = upgrades.shield || 0; // Wave Shield gives one saved hit per run
         seedStars();
         updateUI();
         overlay.style.display = 'none';
@@ -819,12 +981,13 @@
       function press(dir) {
         if (shopOpen || levelsOpen) return;
         if (!started || gameOver) { resetGame(); return; }
+        if (bossActive) return; // the boss level is flown with the ship controls, not hopped
         if (dir) slinky.dir = dir; // -1 = up stairs, 1 = down stairs
         slinky.compressing = true;
       }
 
       function release() {
-        if (shopOpen || levelsOpen) return;
+        if (shopOpen || levelsOpen || bossActive) return;
         if (!started || gameOver) return;
         if (!slinky.compressing) return;
         slinky.compressing = false;
@@ -930,6 +1093,16 @@
           return;
         }
         if (shopOpen || levelsOpen) { e.preventDefault(); return; } // menus pause the game
+        if (bossActive) {
+          // Boss level: arrow keys / WASD steer the sky ship.
+          const k = BOSS_KEYMAP[e.code];
+          if (k) {
+            e.preventDefault();
+            if (started && !gameOver) bossKeys[k] = true;
+            else if (!e.repeat) resetGame(); // any flight key after a loss restarts
+          }
+          return;
+        }
         if (e.code === 'ArrowLeft') {
           e.preventDefault();
           if (!e.repeat) press(-1); // up the stairs (back)
@@ -939,16 +1112,48 @@
         }
       });
       window.addEventListener('keyup', (e) => {
+        if (bossActive) {
+          const k = BOSS_KEYMAP[e.code];
+          if (k) { e.preventDefault(); bossKeys[k] = false; }
+          return;
+        }
         if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
           e.preventDefault();
           release();
         }
       });
-      canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); press(1); });
-      window.addEventListener('pointerup', (e) => { e.preventDefault(); release(); });
-      canvas.addEventListener('pointercancel', release);
+      function updatePointer(e) {
+        const r = canvas.getBoundingClientRect();
+        pointer.x = (e.clientX - r.left) * (W / r.width);
+        pointer.y = (e.clientY - r.top) * (H / r.height);
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (bossActive) { pointerActive = true; updatePointer(e); } // drag to steer the ship
+        press(1);
+      });
+      window.addEventListener('pointermove', (e) => { if (pointerActive) updatePointer(e); });
+      window.addEventListener('pointerup', (e) => { e.preventDefault(); pointerActive = false; release(); });
+      canvas.addEventListener('pointercancel', () => { pointerActive = false; release(); });
       btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); resetGame(); });
       btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      // Rebirth button in the level menu (two-step confirm)
+      rebirthBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (rebirthBtn.disabled) return;
+        if (!rebirthArmed) {
+          rebirthArmed = true;
+          rebirthBtn.classList.add('armed');
+          rebirthBtn.textContent = 'TAP AGAIN TO CONFIRM';
+          clearTimeout(rebirthArmTimer);
+          rebirthArmTimer = setTimeout(() => { renderRebirthPanel(); }, 3200);
+          return;
+        }
+        clearTimeout(rebirthArmTimer);
+        doRebirth();
+      });
+      rebirthBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 
       // Upgrades shop buttons
       upgradesBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
@@ -971,7 +1176,7 @@
       nextBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (levelIndex + 1 < LEVELS.length) startLevel(levelIndex + 1);
+        if (levelIndex + 1 < NORMAL_LEVELS) startLevel(levelIndex + 1);
       });
       nextBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
       levelsBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openLevels(); });
@@ -1133,6 +1338,133 @@
         hazards = hazards.filter(h => !h.dead);
       }
 
+      // ---------- Boss level: the storm boss vs. your sky ship ----------
+      function startBoss() {
+        bossActive = true;
+        boss.t = 0;
+        boss.duration = BOSS_TIME;
+        boss.volley = 0;
+        boss.throwTimer = 110;
+        boss.flash = 0;
+        boss.phase = 0;
+        boss.x = 730;
+        boss.y = 236;
+        boss.projectiles = [];
+        ship.x = 230;
+        ship.y = 370;
+        ship.vx = 0;
+        ship.vy = 0;
+        ship.tilt = 0;
+        ship.invuln = 75;
+        ship.thrust = 1;
+      }
+
+      // Boss throws one projectile aimed at where the ship is right now (plus a spread).
+      function throwBossProjectile(type, spread) {
+        const sx = boss.x - 52, sy = boss.y + 40; // mouth / hand area
+        const ang = Math.atan2(ship.y - sy, ship.x - sx) + (spread || 0);
+        const speed = (type === 'fire' ? 5.0 : type === 'tornado' ? 3.4 : 4.5) + Math.min(1.2, rebirths * 0.2);
+        boss.projectiles.push({
+          type: type,
+          x: sx, y: sy,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          r: type === 'fire' ? 12 : type === 'water' ? 12 : 15,
+          spin: rand(0, 6)
+        });
+      }
+
+      function tickBoss() {
+        boss.t++;
+        boss.phase += 0.045;
+        if (boss.flash > 0) boss.flash--;
+        if (ship.invuln > 0) ship.invuln--;
+
+        // --- Steer the sky ship: arrow keys / WASD, or drag with the pointer ---
+        let ax = 0, ay = 0;
+        if (bossKeys.left) ax -= 1;
+        if (bossKeys.right) ax += 1;
+        if (bossKeys.up) ay -= 1;
+        if (bossKeys.down) ay += 1;
+        if (pointerActive) {
+          const dx = pointer.x - ship.x, dy = pointer.y - ship.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (d > 10) { ax = dx / d; ay = dy / d; }
+        }
+        const maxS = 5.6, acc = 0.62;
+        ship.vx = clamp((ship.vx + ax * acc) * 0.90, -maxS, maxS);
+        ship.vy = clamp((ship.vy + ay * acc) * 0.90, -maxS, maxS);
+        ship.x += ship.vx;
+        ship.y += ship.vy;
+        if (ship.x < 48) { ship.x = 48; if (ship.vx < 0) ship.vx = 0; }
+        if (ship.x > W - 48) { ship.x = W - 48; if (ship.vx > 0) ship.vx = 0; }
+        if (ship.y < 128) { ship.y = 128; if (ship.vy < 0) ship.vy = 0; }
+        if (ship.y > H - 64) { ship.y = H - 64; if (ship.vy > 0) ship.vy = 0; }
+        ship.tilt += (clamp(ship.vx / maxS, -1, 1) * 0.24 - ship.tilt) * 0.15;
+        ship.thrust = 0.6 + 0.4 * Math.sin(boss.t * 0.5);
+
+        // --- Boss hovers and bobbles on the right ---
+        boss.x = 730 + Math.sin(boss.t * 0.018) * 55;
+        boss.y = 236 + Math.sin(boss.t * 0.03) * 16;
+
+        // --- Boss throws projectiles: a volley every so often, more as the fight goes on ---
+        boss.throwTimer--;
+        if (boss.throwTimer <= 0) {
+          const prog = boss.t / boss.duration;
+          const types = ['water', 'fire', 'tornado'];
+          const type = types[boss.volley % 3];
+          let count = 1 + Math.min(2, Math.max(0, rebirths - 1)); // higher rebirths = more per volley
+          if (prog > 0.55) count++;
+          for (let i = 0; i < count; i++) {
+            const spread = count > 1 ? (i - (count - 1) / 2) * 0.17 : 0;
+            throwBossProjectile(type, spread);
+          }
+          boss.volley++;
+          boss.flash = 12;
+          boss.throwTimer = Math.max(30, Math.round(62 - prog * 26 - Math.min(14, rebirths * 3)));
+        }
+
+        // --- Projectiles fly, leave the screen, or hit the ship ---
+        for (const p of boss.projectiles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.spin += 0.3;
+          if (p.x < -50 || p.x > W + 50 || p.y < -50 || p.y > H + 50) { p.dead = true; continue; }
+          const dx = p.x - ship.x, dy = p.y - ship.y;
+          const rr = p.r + ship.r - 8;
+          if (dx * dx + dy * dy < rr * rr) {
+            if (ship.invuln > 0) continue;
+            if (shieldLeft > 0) {
+              shieldLeft--;
+              ship.invuln = 85;
+              p.dead = true;
+              shake = 7;
+              spawnBurst(ship.x, ship.y);
+              spawnPoof(ship.x, ship.y, '#8fd8ff', 8);
+              showToast('🛡️ Shield absorbed the ' + p.type + '! ' +
+                (shieldLeft > 0 ? shieldLeft + ' shield left.' : 'No shields left — keep dodging!'));
+              updateUI();
+            } else {
+              p.dead = true;
+              shake = 10;
+              spawnBurst(ship.x, ship.y);
+              showGameOver('boss');
+              return;
+            }
+          }
+        }
+        boss.projectiles = boss.projectiles.filter(p => !p.dead);
+
+        // --- Particles for juice ---
+        for (const pt of particles) { pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.08; pt.life -= 1; }
+        particles = particles.filter(pt => pt.life > 0);
+
+        updateUI();
+
+        // --- Survived the whole storm? You win! ---
+        if (boss.t >= boss.duration) { showWin(); return; }
+      }
+
       // The key mechanic: recycle a fixed pool of steps.
       function recycleSteps() {
         // Recycle off-screen steps to the front or back depending on direction.
@@ -1199,6 +1531,7 @@
         // Run timer (real time, so 60Hz/120Hz screens time the same)
         runTime = Math.max(0, (performance.now() - runStart) / 1000);
         timePill.textContent = 'Time: ' + fmtTime(runTime);
+        if (bossActive) { tickBoss(); return; } // boss level: sky ship vs. storm boss
         if (slinky.landTimer > 0) slinky.landTimer--;
 
         // Charge while holding (longer hold = more power = higher / longer jump).
@@ -2686,12 +3019,246 @@
         ctx.globalAlpha = 1;
       }
 
+      // ---------- Boss level drawing ----------
+      function drawStormSky() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#23264a');
+        g.addColorStop(0.55, '#3c3566');
+        g.addColorStop(1, '#5b3f6e');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Faint storm clouds
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        for (const [cx, cy, s] of [[140, 210, 1.3], [420, 130, 1.0], [640, 430, 1.4], [860, 180, 1.1], [250, 520, 1.5], [520, 560, 1.2]]) {
+          for (const [ox, oy, r] of [[0, 0, 46], [-36, 10, 32], [36, 12, 34], [-8, -16, 30]]) {
+            ctx.beginPath(); ctx.arc(cx + ox * s, cy + oy * s, r * s, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // Occasional lightning flash
+        const flash = Math.max(0, Math.sin(boss.t * 0.13) - 0.93) * 14;
+        if (flash > 0) {
+          ctx.fillStyle = 'rgba(200,220,255,' + Math.min(0.32, flash * 0.25) + ')';
+          ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = '#eaf2ff'; ctx.lineWidth = 5; ctx.lineJoin = 'miter';
+          const bx = 240 + Math.round(Math.sin(boss.t * 0.7)) * 30, by = 44;
+          ctx.beginPath();
+          ctx.moveTo(bx, by); ctx.lineTo(bx - 26, by + 70); ctx.lineTo(bx + 6, by + 74); ctx.lineTo(bx - 24, by + 150);
+          ctx.stroke();
+        }
+        // Slanted rain
+        ctx.strokeStyle = 'rgba(180,200,255,0.28)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        for (let i = 0; i < 46; i++) {
+          const rx = ((i * 137 + boss.t * 9) % (W + 80)) - 40;
+          const ry = ((i * 211 + boss.t * 22) % (H + 60)) - 30;
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 8, ry + 18); ctx.stroke();
+        }
+        // Dark cloud bank along the bottom
+        ctx.fillStyle = 'rgba(30,26,54,0.85)';
+        for (let x = -40; x < W + 60; x += 120) {
+          for (const [ox, oy, r] of [[0, 0, 60], [50, 16, 46], [-46, 18, 44]]) {
+            ctx.beginPath(); ctx.arc(x + ox, H - 14 + oy, r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      function drawBoss() {
+        const bx = boss.x, by = boss.y;
+        ctx.save();
+        ctx.translate(bx, by);
+
+        // Tornado tail hanging under the cloud
+        const layers = 6;
+        for (let i = 0; i < layers; i++) {
+          const k = i / (layers - 1);
+          const cy = 42 + k * 92;
+          const rx = 58 - k * 42;
+          const wob = Math.sin(boss.phase * 2.2 + i * 1.2) * 7;
+          ctx.fillStyle = i % 2 === 0 ? '#8f9bb3' : '#6f7c96';
+          ctx.strokeStyle = '#1b1b2b'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(wob, cy, rx, 12 - k * 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        // Fire tufts on top (the boss made of wave + tornado + fire)
+        const t = boss.t * 0.2;
+        for (const [ox, fh, ph] of [[-48, 40, 0], [-16, 54, 1.4], [18, 46, 2.6], [48, 36, 4]]) {
+          const fl = Math.sin(t + ph) * 5;
+          ctx.fillStyle = '#ff7a1f'; ctx.strokeStyle = '#1b1b2b'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(ox - 16, -44);
+          ctx.quadraticCurveTo(ox - 18, -44 - fh * 0.5, ox + fl * 0.4, -44 - fh - fl);
+          ctx.quadraticCurveTo(ox + 18, -44 - fh * 0.5, ox + 16, -44);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffe15a';
+          ctx.beginPath();
+          ctx.moveTo(ox - 7, -44);
+          ctx.quadraticCurveTo(ox - 8, -44 - fh * 0.35, ox + fl * 0.25, -44 - fh * 0.62);
+          ctx.quadraticCurveTo(ox + 8, -44 - fh * 0.35, ox + 7, -44);
+          ctx.closePath(); ctx.fill();
+        }
+        // Storm cloud body (puffs)
+        const puffs = [[-70, 6, 40], [-30, -22, 46], [26, -26, 48], [74, 2, 40], [30, 22, 44], [-30, 24, 44], [0, -4, 50]];
+        ctx.fillStyle = '#4a5372'; ctx.strokeStyle = '#1b1b2b'; ctx.lineWidth = 4;
+        for (const [ox, oy, r] of puffs) { ctx.beginPath(); ctx.arc(ox, oy, r + 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = '#5d6a8c';
+        for (const [ox, oy, r] of puffs) { ctx.beginPath(); ctx.arc(ox, oy, r, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = 'rgba(255,255,255,0.10)';
+        for (const [ox, oy, r] of [[-40, -34, 22], [16, -40, 24], [60, -12, 16]]) { ctx.beginPath(); ctx.arc(ox, oy, r, 0, Math.PI * 2); ctx.fill(); }
+
+        // Angry face
+        const glowEyes = boss.flash > 0;
+        if (glowEyes) { ctx.fillStyle = 'rgba(255,220,90,0.35)'; ctx.beginPath(); ctx.ellipse(0, -4, 66, 40, 0, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = glowEyes ? '#ffe15a' : '#fff6c9';
+        ctx.strokeStyle = '#1b1b2b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(-24, -8, 17, 14, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(24, -8, 17, 14, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        const look = clamp((ship.x - boss.x) / 400, -1, 1);
+        ctx.fillStyle = '#1b1b2b';
+        ctx.beginPath(); ctx.arc(-24 + look * 6, -6, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(24 + look * 6, -6, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1b1b2b'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-44, -28); ctx.lineTo(-8, -16); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(44, -28); ctx.lineTo(8, -16); ctx.stroke();
+        // Mouth: opens wide right when it's about to throw
+        const open = boss.flash > 0 ? 14 : 7;
+        ctx.fillStyle = '#2b1630'; ctx.strokeStyle = '#1b1b2b'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-26, 20);
+        ctx.quadraticCurveTo(0, 20 - open * 0.4, 26, 20);
+        ctx.quadraticCurveTo(20, 20 + open + 8, 0, 20 + open + 10);
+        ctx.quadraticCurveTo(-20, 20 + open + 8, -26, 20);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff';
+        for (let i = 0; i < 4; i++) {
+          const tx = -16 + i * 10;
+          ctx.beginPath(); ctx.moveTo(tx, 21); ctx.lineTo(tx + 5, 29); ctx.lineTo(tx + 10, 21); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+
+        // STORM POWER bar above the boss (drains as the fight goes on)
+        const frac = clamp(1 - boss.t / boss.duration, 0, 1);
+        const bw = 170, bx0 = clamp(bx, 20 + bw / 2, W - 20 - bw / 2) - bw / 2, by0 = by - 150;
+        ctx.save();
+        ctx.fillStyle = 'rgba(20,18,40,0.8)'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        roundRect(bx0 - 4, by0 - 4, bw + 8, 24, 10, true, true);
+        const fg = ctx.createLinearGradient(bx0, 0, bx0 + bw, 0);
+        fg.addColorStop(0, '#7ec8ff'); fg.addColorStop(1, '#ff7a8a');
+        ctx.fillStyle = fg;
+        roundRect(bx0, by0, Math.max(6, bw * frac), 16, 6, true, false);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px Trebuchet MS, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('STORM POWER', bx0 + bw / 2, by0 + 36);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+
+      function drawBossProjectiles() {
+        for (const p of boss.projectiles) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          if (p.type === 'water') {
+            // Water blob with a tail pointing back along its flight
+            ctx.rotate(Math.atan2(p.vy, p.vx));
+            ctx.fillStyle = 'rgba(80,190,255,0.92)'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(14, 0); ctx.quadraticCurveTo(0, -13, -12, -4); ctx.quadraticCurveTo(-22, 0, -12, 4); ctx.quadraticCurveTo(0, 13, 14, 0);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.beginPath(); ctx.arc(2, -4, 3.5, 0, Math.PI * 2); ctx.fill();
+          } else if (p.type === 'fire') {
+            const fl = Math.sin(p.spin * 3) * 2;
+            ctx.fillStyle = '#ff7a1f'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, -16 - fl);
+            ctx.quadraticCurveTo(13, -4, 8, 8);
+            ctx.quadraticCurveTo(0, 15, -8, 8);
+            ctx.quadraticCurveTo(-13, -4, 0, -16 - fl);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffe15a';
+            ctx.beginPath();
+            ctx.moveTo(0, -7 - fl * 0.5);
+            ctx.quadraticCurveTo(6, 0, 3, 6);
+            ctx.quadraticCurveTo(0, 9, -3, 6);
+            ctx.quadraticCurveTo(-6, 0, 0, -7 - fl * 0.5);
+            ctx.closePath(); ctx.fill();
+          } else {
+            // Mini tornado
+            ctx.fillStyle = '#aebccb'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2.5;
+            for (let i = 0; i < 3; i++) {
+              const rr = 14 - i * 4;
+              const wob = Math.sin(p.spin + i * 1.3) * 2.5;
+              ctx.beginPath(); ctx.ellipse(wob, -8 + i * 8, rr, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawShip() {
+        const sx = ship.x, sy = ship.y;
+        ctx.save();
+        // blink while invulnerable after a hit / at the start
+        if (ship.invuln > 0 && Math.floor(boss.t / 4) % 2 === 0) ctx.globalAlpha = 0.55;
+        ctx.translate(sx, sy + Math.sin(boss.t * 0.12) * 2);
+        ctx.rotate(ship.tilt);
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineJoin = 'round';
+        // thruster flame below the hull
+        const fl = 10 + ship.thrust * 8;
+        ctx.fillStyle = '#ffb347'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-8, 18); ctx.quadraticCurveTo(-4, 18 + fl, 0, 18 + fl * 0.4);
+        ctx.quadraticCurveTo(4, 18 + fl, 8, 18);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // side fins
+        ctx.fillStyle = '#e9c15a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-26, 2); ctx.lineTo(-40, -6); ctx.lineTo(-30, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(26, 2); ctx.lineTo(40, -6); ctx.lineTo(30, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // hull
+        const hg = ctx.createLinearGradient(0, -8, 0, 24);
+        hg.addColorStop(0, '#5fd0c7'); hg.addColorStop(1, '#2b8f9a');
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.ellipse(0, 6, 30, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // gold rim stripe
+        ctx.strokeStyle = '#e9c15a'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.ellipse(0, 6, 24, 12, 0, 0.1, Math.PI - 0.1); ctx.stroke();
+        // glass dome
+        ctx.fillStyle = 'rgba(190,235,255,0.8)'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, -4, 20, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // the slinky pilot peeking out of the dome
+        ctx.save();
+        ctx.beginPath(); ctx.arc(0, -4, 19, Math.PI, 0); ctx.closePath(); ctx.clip();
+        ctx.fillStyle = '#ff6ac2';
+        for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(0, -2 + i * 5, 11 - i * 0.5, 3.4, 0, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.ellipse(-4.5, -7, 3.4, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(4.5, -7, 3.4, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2b2b2b';
+        ctx.beginPath(); ctx.arc(-4 + ship.vx * 0.25, -6.6, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(5 + ship.vx * 0.25, -6.6, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, -1.5, 2.8, 0.15, Math.PI - 0.15); ctx.stroke();
+        ctx.restore();
+        // dome shine
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, -4, 15, Math.PI * 1.12, Math.PI * 1.48); ctx.stroke();
+        ctx.restore();
+      }
+
       function render() {
         ctx.save();
         if (shake > 0) {
           ctx.translate(rand(-shake, shake), rand(-shake, shake));
           shake *= 0.86;
           if (shake < 0.3) shake = 0;
+        }
+        if (bossActive) {
+          // Boss level: storm sky, the storm boss, its projectiles and your sky ship.
+          drawStormSky();
+          drawBoss();
+          drawBossProjectiles();
+          drawShip();
+          drawParticles();
+          ctx.restore();
+          return;
         }
         drawBackdrop();
         drawSteps();
@@ -2712,8 +3279,9 @@
       leaderboard = loadLeaderboard();
       trophies = loadTrophies();
       upgrades = loadUpgrades();
+      loadRebirth();
       loadLevelProgress();
-      goalSteps = currentLevel().goal;
+      goalSteps = currentLevel().goal || 0;
       resetHazards();
       makeSteps();
       placeSlinkyOnStart();
