@@ -315,20 +315,25 @@
       const UPGRADES = [
         {
           id: 'shield', icon: '🛡️', name: 'Wave Shield', costs: [3],
-          desc: 'Extra life: blocks the first wave hit of each run.'
+          desc: 'Extra life: blocks the first hazard hit of each run.'
         },
         {
-          id: 'spring', icon: '⚡', name: 'Super Spring', costs: [3, 5],
-          desc: 'Higher, further jumps: up to 4 stairs (Lv 1) or 5 stairs (Lv 2) down.'
+          id: 'spring', icon: '⚡', name: 'Super Spring',
+          costs: [3, 5, 7, 9, 11, 13, 15, 17, 19, 21], // 10 levels, each costs 2 more trophies
+          desc: 'Higher, further jumps, 10 levels! Full squish: up to 8 stairs down and 5 up at Lv 10.'
         },
         {
-          id: 'quick', icon: '💨', name: 'Quick Spring', costs: [2, 4, 6],
-          desc: 'Faster spring: charges up quicker and arch/flips finish sooner.'
+          id: 'quick', icon: '💨', name: 'Quick Spring',
+          costs: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20], // 10 levels, each costs 2 more trophies
+          desc: 'Springs and unsprings faster, 10 levels! Soon charges instantly and flips super fast.'
         }
       ];
-      // Quick Spring: charge speed and hop-speed multipliers per level (index = level).
-      const QUICK_CHARGE_MUL = [1, 2.2, 3.4, 4.6];  // charge rate: Lv 3 fills in ~0.11s instead of ~0.5s
-      const QUICK_HOP_MUL = [1, 1.45, 1.9, 2.35];   // hop duration divisor: Lv 3 arch/flip is ~2.35x faster
+      // Quick Spring: faster charge and faster arch/flip hops as it levels up (levels 1-10).
+      function quickChargeMul(lv) { return Math.min(11.8, 1 + 1.2 * lv); } // Lv 10: full charge in ~3 frames
+      function quickHopMul(lv) { return Math.min(4.6, 1 + 0.45 * lv); }     // Lv 10: hops ~4.6x faster
+      // Super Spring: jump reach grows smoothly with its level (0-10).
+      function springDownFactor(lv) { return 1.9 + 0.5 * lv; } // full squish: 3 stairs at Lv 0 -> 8 stairs at Lv 10
+      function springUpFactor(lv) { return 1.1 + 0.3 * lv; }   // full squish: 2 stairs at Lv 0 -> 5 stairs at Lv 10
 
       // State
       let steps = [];
@@ -616,18 +621,11 @@
         return 'WORLD ' + L.world + ' · ' + (L.boss ? 'BOSS' : 'LEVEL ' + (levelPos(i) + 1)) + ' · PERSONAL BEST TIMES';
       }
 
-      function loadTrophies() {
-        try {
-          const n = parseInt(localStorage.getItem(TROPHY_KEY), 10);
-          return (isFinite(n) && n > 0) ? n : 0;
-        } catch (e) {
-          return 0;
-        }
-      }
-
-      function saveTrophies() {
-        try { localStorage.setItem(TROPHY_KEY, String(trophies)); } catch (e) { /* storage unavailable */ }
-      }
+      // The spendable trophy count is per session: it always resets to 0 whenever the
+      // game is loaded. (The all-time total in lifetimeTrophies, rebirths, upgrades,
+      // levels and per-level leaderboards still persist between loads.)
+      function loadTrophies() { return 0; }
+      function saveTrophies() { /* session only: the trophy count resets on every load */ }
 
       // ---------- Rebirth + level progress + level menu ----------
       function loadRebirth() {
@@ -1161,12 +1159,12 @@
       function beginHop(power) {
         const dir = slinky.dir || 1;
         const cur = currentStepAt(slinky.x);
-        const springLv = upgrades.spring || 0; // Super Spring: further + higher jumps per level
-        // 1 stair on a quick tap; a full squish goes 3 stairs down / 2 up
-        // (4/3 at Super Spring Lv 1, 5/3 at Lv 2).
+        const springLv = upgrades.spring || 0; // Super Spring (0-10): further + higher jumps per level
+        // 1 stair on a quick tap; a full squish goes 3 stairs down / 2 up at Lv 0,
+        // growing smoothly to 8 down / 5 up at Lv 10.
         let count = dir === 1
-          ? 1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))
-          : 1 + Math.round(power * 1.1 * (1 + 0.55 * springLv));
+          ? 1 + Math.round(power * springDownFactor(springLv))
+          : 1 + Math.round(power * springUpFactor(springLv));
         let target = null;
         while (count >= 1 && cur) {
           const s = stepByIndex(cur.index + dir * count);
@@ -1195,11 +1193,11 @@
 
         const dx = x1 - slinky.x, dy = y1 - slinky.y;
         const chord = Math.hypot(dx, dy);
-        const quickLv = upgrades.quick || 0; // Quick Spring: faster charge + faster arch/flip
-        const baseDur = HOP_BASE_FRAMES + HOP_STEP_FRAMES * count + 4 * power + 3 * springLv * (0.5 + power);
+        const quickLv = upgrades.quick || 0; // Quick Spring (0-10): faster charge + faster arch/flip
+        const baseDur = HOP_BASE_FRAMES + HOP_STEP_FRAMES * count + 4 * power + 1.5 * springLv * (0.5 + power);
         slinky.hop = {
           t: 0,
-          dur: Math.max(10, Math.round(baseDur / QUICK_HOP_MUL[quickLv])),
+          dur: Math.max(10, Math.round(baseDur / quickHopMul(quickLv))),
           dir: dir,
           a1x: dx,
           a1y: dy,
@@ -1207,7 +1205,7 @@
           t0y: -slinky.height,
           power: power,
           span: count,
-          h1: 4 + 0.30 * chord + (10 + 5 * springLv) * power + 4 * springLv,  // rainbow arch height
+          h1: 4 + 0.30 * chord + (10 + 2.5 * springLv) * power + 2.5 * springLv,  // rainbow arch height
           targetIndex: targetIndex
         };
         slinky.mode = 'hop';
@@ -1730,7 +1728,7 @@
         // Quick Spring multiplies the charge rate so it springs up much faster.
         const quickLv = upgrades.quick || 0;
         if (slinky.compressing && slinky.mode === 'idle') {
-          slinky.compression = clamp(slinky.compression + CHARGE_RATE * QUICK_CHARGE_MUL[quickLv], 0, 1);
+          slinky.compression = clamp(slinky.compression + CHARGE_RATE * quickChargeMul(quickLv), 0, 1);
         } else if (!slinky.compressing) {
           slinky.compression *= 0.85;
           if (slinky.compression < 0.01) slinky.compression = 0;
@@ -1748,9 +1746,10 @@
         // Springy standing pose: squish height + lean wobble (bouncy overshoot on landing).
         // Quick Spring also makes the spring-back after landing settle faster.
         if (slinky.mode === 'idle') {
-          const stiff = 1 + 0.35 * quickLv;                              // faster bounce-back
-          const hDamp = Math.pow(0.78, 1 + 0.30 * quickLv);              // and quicker to settle
-          const lDamp = Math.pow(0.80, 1 + 0.30 * quickLv);
+          const qw = Math.min(quickLv, 6);                               // cap the wobble boost for stability
+          const stiff = 1 + 0.35 * qw;                                   // faster bounce-back
+          const hDamp = Math.pow(0.78, 1 + 0.30 * qw);                   // and quicker to settle
+          const lDamp = Math.pow(0.80, 1 + 0.30 * qw);
           const targetH = SLINKY_H * (1 - 0.58 * slinky.compression);
           slinky.heightV += (targetH - slinky.height) * 0.22 * stiff;
           slinky.heightV *= hDamp;
@@ -3491,8 +3490,9 @@
       }
 
       // Boot
+      try { localStorage.removeItem(TROPHY_KEY); } catch (e) { /* storage unavailable */ } // clear any old saved balance
       leaderboards = loadLeaderboards();
-      trophies = loadTrophies();
+      trophies = loadTrophies(); // always 0 on load
       upgrades = loadUpgrades();
       loadRebirth();
       loadLevelProgress();

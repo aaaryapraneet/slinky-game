@@ -109,8 +109,10 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   Saved in `localStorage` (`slinkyStairs.leaderboards.v2`) per browser/origin.
   (The older single shared board `slinkyStairs.leaderboard.v1` is no longer used.)
 - **Trophy counter** – the 🏆 pill in the top bar is your spendable trophy
-  balance: each win pays that level's reward (1–5 trophies) and purchases in the
-  shop subtract from it. Saved in `localStorage` (`slinkyStairs.trophies.v1`).
+  balance: each win pays that level's reward and purchases in the shop subtract
+  from it. **The trophy count resets to 0 every time the game is loaded** (the
+  balance is session-only — it is not stored), while your all-time total,
+  rebirths, upgrades, level progress and per-level leaderboards still persist.
   Losing a run does not add a trophy.
 - **Upgrades shop** – click **🛠️ Upgrades** (top bar during a run, or the
   Upgrades button on the start / win / game-over card) to open the shop. Spend
@@ -156,8 +158,8 @@ a lot harder than going down.
 | Upgrade | Cost (trophies) | What it does |
 | --- | --- | --- |
 | 🛡️ **Wave Shield** | 3 | Extra life: the first hazard (wave, tornado or fire) that hits you in a run pops the shield instead of ending the run. The 🏆 pill shows `🛡️ 1` while a shield is active. |
-| ⚡ **Super Spring** | Lv 1: 3 · Lv 2: 5 | Higher, further jumps. Full-squish jumps reach 4 stairs down at Lv 1 and 5 at Lv 2 (up-stairs: up to 3), with a taller, longer arch. |
-| 💨 **Quick Spring** | Lv 1: 2 · Lv 2: 4 · Lv 3: 6 | Springs and unsprings much faster: charge builds quicker (Lv 3 fills in ~0.11 s instead of ~0.5 s) and each arch/flip finishes sooner (Lv 3 is ~2.35× faster), plus the landing wobble settles faster. |
+| ⚡ **Super Spring** | **10 levels** — Lv 1: 3, then +2 each level: 3, 5, 7, 9, 11, 13, 15, 17, 19, 21 | Higher, further jumps. Full-squish reach grows smoothly from 3 stairs down / 2 up (Lv 0) to **8 stairs down / 5 up at Lv 10**, with a taller, longer arch. |
+| 💨 **Quick Spring** | **10 levels** — Lv 1: 2, then +2 each level: 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 | Springs and unsprings faster each level: charge builds quicker (about ×2.2 at Lv 1, practically instant by Lv 10) and each arch/flip finishes sooner (up to ~4.6× faster), plus the landing wobble settles faster. |
 
 ## Project layout
 
@@ -171,7 +173,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v3.3`).
+- **`main`** – the latest stable version (currently `v3.4`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -209,6 +211,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 | `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
+| `v3.4` | **10-level upgrades + session trophy count.** Super Spring and Quick Spring now have **10 levels each, costing 2 more trophies per level** (Super Spring 3→21, Quick Spring 2→20), with their effects scaling smoothly to Lv 10 (up to 8 stairs down / 5 up; instant charge and ~4.6× faster hops). The spendable trophy count now **resets to 0 every time the game is loaded** (all-time total, rebirths, upgrades, levels and boards still persist). |
 | `v3.3` | **Linear rebirth multiplier.** Trophy rewards now go ×1 → ×2 → ×3 → ×4 → ×5 → ... (+1 per rebirth, forever) instead of doubling (×2, ×4, ×8, ...). Also removed the 12-rebirth load cap so high rebirth counts load exactly as saved. Existing saves keep their rebirth count and simply get the new multiplier. |
 | `v3.2` | **Per-level leaderboards** (each of the 12 levels has its own top-3 board, its own "Best:" pill and a ⏱ best time on its level-menu row) and the **World 2 boss gate is now shown clearly**: the menu row displays "needs 5 rebirths (N/5) + 30 total trophies (M/30)" and the fight stays locked until you have all 5 rebirths (plus 30 total trophies and World 2 open). |
 | `v3.1` | **World 2 · Upstairs + a second boss.** Beat the World 1 boss 3 times to open World 2 (tabs in the Level menu): the same house at dusk, but you climb **up** the stairs (new controls) with faster hazards and bigger rewards. World 2 ends with **Boss: Storm Summit** (unlock: World 2 open + 5 rebirths + 30 total trophies; longer/faster fight, 25 trophies × multiplier). World 1 boss wins are tracked in the menu ("beaten 0/3 for World 2"). |
@@ -227,7 +230,9 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `WOOD_SETS` – wooden plank palettes per level theme (3 tones each) used for the recycled stairs
 - `drawBackdrop()` (plus `drawHouse`, `drawHallway`, `drawAttic`, `drawCellar`, `drawGrand`) – per-level background art selected by `LEVELS[i].theme`
 - `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
-- `QUICK_CHARGE_MUL`, `QUICK_HOP_MUL` – Quick Spring speed multipliers per level
+- `quickChargeMul(lv)`, `quickHopMul(lv)` – Quick Spring charge speed and hop-speed multipliers (levels 0–10)
+- `springDownFactor(lv)`, `springUpFactor(lv)` – Super Spring jump-reach factors (levels 0–10)
+- `UPGRADES[i].costs` – the trophy price of each upgrade level (2 more than the previous level)
 - `BOSS_TIME`, `BOSS2_TIME`, `BOSS_REWARD`, `BOSS2_REWARD`, `rebirthNeed()` – boss fight lengths/rewards, and the total trophies needed for the next rebirth (10 × (rebirths + 1))
 - `WORLD2_BOSS_WINS` (3), `WORLD2_BOSS_REBIRTHS` (5), `WORLD2_BOSS_TROPHIES` (30) – what it takes to open World 2 and its boss
 - `LEVELS[i].up` – true for World 2 levels (goal above, hop up); `LEVELS[i].hardBoss` – the World 2 boss
