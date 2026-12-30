@@ -13,17 +13,32 @@
     #ui { position: absolute; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; }
     .pill { background: rgba(255,255,255,.78); padding: 10px 14px; border-radius: 999px; border: 3px solid #2b2b2b; box-shadow: 0 4px 0 rgba(0,0,0,.12); font-weight: 800; font-size: 18px; color: #2b2b2b; }
     #overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    #card { pointer-events: auto; background: rgba(255,251,235,.96); border: 4px solid #2b2b2b; border-radius: 24px; padding: 15px 22px 14px; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.12); max-width: 430px; max-height: calc(100% - 24px); overflow-y: auto; }
+    #card { pointer-events: auto; background: rgba(255,251,235,.96); border: 4px solid #2b2b2b; border-radius: 24px; padding: 12px 20px 11px; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.12); max-width: 430px; max-height: calc(100% - 24px); overflow-y: auto; }
     #timePill { font-variant-numeric: tabular-nums; }
     #trophyPill { background: rgba(255,243,184,.9); font-variant-numeric: tabular-nums; }
     #trophyPill.bump { animation: trophyBump .5s ease; }
-    #upgradesBtn { pointer-events: auto; cursor: pointer; background: #ffe9a8; font-family: inherit; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
-    #upgradesBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
-    #shop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; background: rgba(20,30,40,.35); }
-    #shopCard { pointer-events: auto; background: rgba(255,251,235,.98); border: 4px solid #2b2b2b; border-radius: 24px; padding: 12px 16px 12px; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.18); width: min(470px, 100%); max-height: calc(100% - 24px); overflow-y: auto; }
-    #shopCard h1 { font-size: 26px; line-height: 1; margin-bottom: 3px; color: #f0a400; text-shadow: 3px 3px 0 #2b2b2b; }
+    #upgradesBtn, #levelsBtn { pointer-events: auto; cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+    #upgradesBtn { background: #ffe9a8; }
+    #levelsBtn { background: #d6efff; }
+    #upgradesBtn:active, #levelsBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+    #shop, #levels { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; background: rgba(20,30,40,.35); }
+    #shopCard, #levelsCard { pointer-events: auto; background: rgba(255,251,235,.98); border: 4px solid #2b2b2b; border-radius: 24px; padding: 12px 16px 12px; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.18); width: min(480px, 100%); max-height: calc(100% - 24px); overflow-y: auto; }
+    #shopCard h1, #levelsCard h1 { font-size: 26px; line-height: 1; margin-bottom: 3px; color: #f0a400; text-shadow: 3px 3px 0 #2b2b2b; }
+    #levelsCard h1 { color: #3aa7ff; }
     #shopBalance { font-size: 16px; font-weight: 900; color: #2b2b2b; margin: 1px 0; }
-    #shopHint { font-size: 12px; color: #6b6250; font-weight: 700; margin-bottom: 4px; }
+    #shopHint, #levelsHint { font-size: 12px; color: #6b6250; font-weight: 700; margin-bottom: 4px; }
+    .lv-item { display: flex; align-items: center; gap: 8px; text-align: left; background: #fff; border: 2px solid #e2d6b8; border-radius: 14px; padding: 4px 8px; margin-top: 4px; }
+    .lv-item.current { border-color: #2b2b2b; background: #eaf6ff; }
+    .lv-item.locked { opacity: .6; }
+    .lv-num { flex: none; width: 40px; height: 38px; border-radius: 12px; background: #ffe9a8; border: 2px solid #2b2b2b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; line-height: 1; color: #2b2b2b; }
+    .lv-num small { font-size: 8px; letter-spacing: .08em; font-weight: 900; color: #8a6d1a; margin-bottom: 1px; }
+    .lv-info { flex: 1; min-width: 0; }
+    .lv-name { font-size: 15px; font-weight: 900; color: #2b2b2b; }
+    .lv-meta { font-size: 11.5px; color: #6b6250; font-weight: 800; margin-top: 1px; }
+    .lv-desc { font-size: 11.5px; color: #5c5344; font-weight: 600; line-height: 1.25; margin-top: 1px; }
+    .lv-go { flex: none; font-family: inherit; font-weight: 900; font-size: 13px; padding: 6px 8px; border-radius: 11px; border: 2.5px solid #2b2b2b; background: #7ED957; color: #1f4d12; cursor: pointer; box-shadow: 0 3px 0 #2b2b2b; white-space: nowrap; }
+    .lv-go:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b2b2b; }
+    .lv-go:disabled { cursor: default; background: #eee6d2; color: #8f8674; border-color: #b9ad95; box-shadow: 0 3px 0 #cfc4ad; }
     .up-item { display: flex; align-items: center; gap: 8px; text-align: left; background: #fff; border: 2px solid #e2d6b8; border-radius: 14px; padding: 5px 8px; margin-top: 5px; }
     .up-item.owned { background: #eafbe4; border-color: #9bd48a; }
     .up-ico { font-size: 22px; width: 30px; text-align: center; flex: none; }
@@ -35,8 +50,8 @@
     .up-buy:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b2b2b; }
     .up-buy:disabled { cursor: default; background: #eee6d2; color: #8f8674; border-color: #b9ad95; box-shadow: 0 3px 0 #cfc4ad; }
     .up-buy.owned { background: #cfeec4; color: #2c5a1e; border-color: #6a9c57; box-shadow: 0 3px 0 #9bc48a; }
-    #shopClose { margin-top: 8px; display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 7px 22px; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
-    #shopClose:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
+    #shopClose, #levelsClose { margin-top: 8px; display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 7px 22px; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
+    #shopClose:active, #levelsClose:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
     #toast { position: absolute; left: 50%; top: 82px; transform: translate(-50%, -8px); background: rgba(255,251,235,.96); border: 3px solid #2b2b2b; border-radius: 14px; padding: 8px 16px; font-weight: 900; font-size: 16px; color: #2b2b2b; box-shadow: 0 4px 0 rgba(0,0,0,.15); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
     @keyframes trophyBump {
@@ -47,21 +62,24 @@
     }
     #leaderboard { margin-top: 6px; text-align: left; }
     #leaderboard .lb-title { font-size: 12px; font-weight: 900; letter-spacing: .08em; color: #7a6a4a; text-align: center; margin-bottom: 3px; }
-    #leaderboard .lb-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(255,255,255,.7); border: 2px solid #e2d6b8; border-radius: 12px; padding: 3px 12px; margin-top: 3px; font-weight: 800; font-size: 15px; color: #2b2b2b; }
+    #leaderboard .lb-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(255,255,255,.7); border: 2px solid #e2d6b8; border-radius: 12px; padding: 2px 12px; margin-top: 2px; font-weight: 800; font-size: 14px; color: #2b2b2b; }
     #leaderboard .lb-row.top { background: #fff3b8; border-color: #2b2b2b; }
     #leaderboard .lb-row.me { border-color: #ff5a7a; box-shadow: 0 0 0 2px #ff5a7a inset; }
     #leaderboard .lb-row.empty { color: #a99d86; font-weight: 700; }
     #leaderboard .lb-rank { width: 42px; color: #8a6d1a; }
     #leaderboard .lb-row.empty .lb-rank { color: #b3a78f; }
     #leaderboard .lb-time { font-variant-numeric: tabular-nums; }
-    #card h1 { font-size: 34px; line-height: 1; margin-bottom: 4px; color: #ff5a7a; text-shadow: 3px 3px 0 #2b2b2b; }
-    #card p { font-size: 16px; color: #444; margin: 5px 0; line-height: 1.35; }
+    #card h1 { font-size: 31px; line-height: 1; margin-bottom: 3px; color: #ff5a7a; text-shadow: 3px 3px 0 #2b2b2b; }
+    #card p { font-size: 15px; color: #444; margin: 4px 0; line-height: 1.32; }
     #card .big { font-size: 18px; color: #2b2b2b; font-weight: 800; margin-top: 6px; min-height: 1.2em; }
-    #cardBtns { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 8px; }
-    #btn { display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 10px 22px; font-family: inherit; font-size: 20px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
-    #btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
-    #shopBtnCard { display: inline-block; background: #ffe9a8; color: #2b2b2b; border: 3px solid #2b2b2b; border-radius: 14px; padding: 10px 14px; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
-    #shopBtnCard:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
+    #cardBtns { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
+    .btn-row { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #btn, #nextBtn { display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 9px 20px; font-family: inherit; font-size: 19px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
+    #nextBtn { background: #7ec8ff; color: #0f3352; display: none; }
+    #btn:active, #nextBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
+    #shopBtnCard, #levelsBtnCard { display: inline-block; background: #ffe9a8; color: #2b2b2b; border: 3px solid #2b2b2b; border-radius: 12px; padding: 6px 12px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #2b2b2b; user-select: none; }
+    #levelsBtnCard { background: #d6efff; }
+    #shopBtnCard:active, #levelsBtnCard:active { transform: translateY(2px); box-shadow: 0 2px 0 #2b2b2b; }
     #hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 14px; color: #fff8e8; font-weight: 800; text-shadow: 0 1px 2px rgba(20,10,0,.9), 0 0 6px rgba(20,10,0,.6); pointer-events: none; }
     @media (max-width: 600px) {
       #wrap { max-width: 100%; max-height: 100%; }
@@ -70,11 +88,13 @@
       #ui { gap: 5px; left: 8px; right: 8px; top: 10px; }
       .pill { font-size: 12px; padding: 7px 9px; border-width: 2px; }
       #bestPill { display: none; }
-      #upEmoji { display: none; }
-      #card { padding: 20px 18px 18px; }
+      #upEmoji, #lvlEmoji { display: none; }
+      #card { padding: 16px 16px 14px; }
       #toast { font-size: 14px; padding: 7px 12px; white-space: normal; text-align: center; width: max-content; max-width: 92%; }
       .up-item { flex-wrap: wrap; }
       .up-buy { margin-left: 48px; }
+      .lv-item { flex-wrap: wrap; }
+      .lv-go { margin-left: 48px; }
     }
   </style>
 </head>
@@ -86,6 +106,7 @@
       <div class="pill" id="timePill">Time: 0.00s</div>
       <div class="pill" id="bestPill">Best: --</div>
       <div class="pill" id="trophyPill" title="Trophies you can spend on upgrades">🏆 0</div>
+      <button class="pill" id="levelsBtn" type="button" title="Choose a level"><span id="lvlEmoji">🗺️ </span>Levels</button>
       <button class="pill" id="upgradesBtn" type="button" title="Spend your trophies on upgrades"><span id="upEmoji">🛠️ </span>Upgrades</button>
     </div>
     <div id="overlay">
@@ -96,8 +117,14 @@
         <p class="big" id="cardScore"></p>
         <div id="leaderboard"></div>
         <div id="cardBtns">
-          <button id="btn" type="button">BOING!</button>
-          <button id="shopBtnCard" type="button">🛠️ Upgrades</button>
+          <div class="btn-row">
+            <button id="btn" type="button">BOING!</button>
+            <button id="nextBtn" type="button">NEXT LEVEL ▶</button>
+          </div>
+          <div class="btn-row">
+            <button id="levelsBtnCard" type="button">🗺️ Levels</button>
+            <button id="shopBtnCard" type="button">🛠️ Upgrades</button>
+          </div>
         </div>
       </div>
     </div>
@@ -110,8 +137,16 @@
         <button id="shopClose" type="button">BACK</button>
       </div>
     </div>
+    <div id="levels">
+      <div id="levelsCard">
+        <h1>LEVELS</h1>
+        <p id="levelsHint">Win a level to unlock the next: longer stairs, more trophies, new hazards!</p>
+        <div id="levelsList"></div>
+        <button id="levelsClose" type="button">BACK</button>
+      </div>
+    </div>
     <div id="toast"></div>
-    <div id="hint">Hold longer = bigger jump. Arrow Left = up, Arrow Down = down. Dodge the wave: climb 1 stair!</div>
+    <div id="hint">Hold longer = bigger jump. Arrow Left = up, Arrow Down = down. Leave the highlighted stair before a hazard strikes!</div>
   </div>
 
   <script>
@@ -135,6 +170,13 @@
       const shopBalance = document.getElementById('shopBalance');
       const shopList = document.getElementById('shopList');
       const shopClose = document.getElementById('shopClose');
+      const levelsBtn = document.getElementById('levelsBtn');
+      const levelsBtnCard = document.getElementById('levelsBtnCard');
+      const levelsEl = document.getElementById('levels');
+      const levelsCard = document.getElementById('levelsCard');
+      const levelsList = document.getElementById('levelsList');
+      const levelsClose = document.getElementById('levelsClose');
+      const nextBtn = document.getElementById('nextBtn');
       const toastEl = document.getElementById('toast');
       const leaderboardEl = document.getElementById('leaderboard');
       const overlay = document.getElementById('overlay');
@@ -164,15 +206,47 @@
       const ARCH_PHASE = 0.42;       // fraction of the hop spent stretching the arch to the next stair
       const HOP_BASE_FRAMES = 15;    // hop duration floor
       const HOP_STEP_FRAMES = 8;     // extra frames per stair jumped
-      const GOAL_STEPS = 30;         // reach this many steps to win
-      const WAVE_INTERVAL = 600;      // frames (~10s at 60fps)
       const WAVE_SPEED = 1.8;        // how fast the wave climbs up one stair
       const WAVE_HOLD = 24;          // frames the wave pauses after climbing 1 stair
       const WAVE_FADE = 24;          // frames for the wave to fade away
+      const TORNADO_SPEED = 2.0;     // how fast the tornado sweeps down one stair
+      const TORNADO_HOLD = 96;       // frames the tornado lingers spinning on the stair
+      const TORNADO_FADE = 24;       // frames for the tornado to fade away
+      const FIRE_SIZZLE = 55;        // frames of "fire about to burst" warning
+      const FIRE_BURN = 96;          // frames the stair burns
+      const FIRE_FADE = 22;          // frames for the flames to fade away
       const LB_KEY = 'slinkyStairs.leaderboard.v1'; // localStorage key for the top-3 time leaderboard
       const LB_SIZE = 3;             // keep best, second and third run times
       const TROPHY_KEY = 'slinkyStairs.trophies.v1'; // localStorage key for the spendable trophy balance
       const UPG_KEY = 'slinkyStairs.upgrades.v1';    // localStorage key for owned upgrade levels
+      const LEVEL_KEY = 'slinkyStairs.levels.v1';    // localStorage key for unlocked / selected level
+
+      // Levels: each one is longer, pays more trophies and adds a hazard to dodge.
+      // hazards: which hazards are active; rate: speeds up hazards and their timers.
+      const LEVELS = [
+        { name: 'Cozy Stairwell', goal: 30, reward: 1, hazards: ['wave'], rate: 1,
+          desc: 'Dodge the waves as you bounce down.' },
+        { name: 'Long Hallway', goal: 42, reward: 2, hazards: ['wave', 'tornado'], rate: 1,
+          desc: 'A tornado now spins down the stairs too!' },
+        { name: 'Candlelit Attic', goal: 54, reward: 3, hazards: ['wave', 'tornado', 'fire'], rate: 1,
+          desc: 'Burning stairs! Jump off before the fire bursts.' },
+        { name: 'Creaky Cellar', goal: 68, reward: 4, hazards: ['wave', 'tornado', 'fire'], rate: 1.25,
+          desc: 'All three hazards, coming faster on longer stairs.' },
+        { name: 'Grand Staircase', goal: 84, reward: 5, hazards: ['wave', 'tornado', 'fire'], rate: 1.5,
+          desc: 'The final gauntlet: every hazard at top speed.' }
+      ];
+      // Per-hazard timing (frames at 60fps) and warning banner info.
+      const HAZARD_BASE = {
+        wave:    { interval: 600, warn: 115, label: 'WAVE COMING!',    color: '#4fc3ff', text: '#10324a' },
+        tornado: { interval: 520, warn: 110, label: 'TORNADO COMING!', color: '#c4ced8', text: '#1f2a36' },
+        fire:    { interval: 470, warn: 100, label: 'FIRE INCOMING!',  color: '#ffb04d', text: '#4a2200' }
+      };
+      const HAZARD_ICON = { wave: '🌊', tornado: '🌪️', fire: '🔥' };
+      const HAZARD_DEFEAT = {
+        wave:    { title: 'SPLASH!',    color: '#3aa7ff', msg: 'The wave hit you! Climb 1 stair back (Arrow Left) to dodge it.' },
+        tornado: { title: 'SWIRLED!',   color: '#7c8ea0', msg: 'The tornado spun you around! Hop off the highlighted stair before it arrives.' },
+        fire:    { title: 'SCORCHED!',  color: '#ff7a2d', msg: 'Ouch! Jump off the highlighted stair before the fire bursts.' }
+      };
 
       // Upgrades shop: bought with trophies earned by winning runs.
       // costs[i] = trophy price of level i+1 (so the array length is the max level).
@@ -203,16 +277,22 @@
       let gameOver = false;
       let shake = 0;
       let startStepIndex = 0;
-      let goalIndex = GOAL_STEPS;
+      let levelIndex = 0;            // selected level (index into LEVELS)
+      let levelsUnlocked = 1;        // how many levels are unlocked (first N)
+      let goalSteps = LEVELS[0].goal; // stairs to climb in the current level
+      let goalIndex = goalSteps;
       let runStart = 0;              // performance.now() when the current run began
       let runTime = 0;               // seconds elapsed in the current run
       let leaderboard = [];          // sorted best times (seconds), max LB_SIZE entries
       let trophies = 0;              // spendable trophy balance (earned by winning, spent in the shop)
       let upgrades = { shield: 0, spring: 0, quick: 0 }; // owned upgrade levels (saved in localStorage)
-      let shieldLeft = 0;            // wave shields left for the current run
+      let shieldLeft = 0;            // shields left for the current run
       let shopOpen = false;          // upgrades menu open (pauses the run)
-      let shopPausedAt = 0;          // performance.now() when the shop paused the run
+      let levelsOpen = false;        // level menu open (pauses the run)
+      let pauseStamp = 0;            // performance.now() when a menu paused the run
       let toastTimer = null;         // timeout id for the toast message
+      let hazards = [];              // active hazards for the current run
+      let hazardTimers = { wave: Infinity, tornado: Infinity, fire: Infinity }; // frames until each hazard spawns
 
       // The slinky is a standing spring coil. It stays upright, squishes while you
       // hold, then springs into an arch across the next stair(s) and flips over
@@ -232,21 +312,6 @@
         landTimer: 0,        // frames since landing (landing face)
         blink: 0,
         maxStepIndex: 0      // highest stair index the slinky has reached
-      };
-
-      // Hazard wave that climbs exactly one stair every 10 seconds, then stops.
-      const wave = {
-        active: false,
-        x: 0,
-        y: 0,
-        startX: 0,
-        stopX: 0,
-        timer: WAVE_INTERVAL,
-        phase: 0,
-        warning: 0,
-        hold: 0,
-        fade: 0,
-        targetStep: 0
       };
 
       const rand = (a, b) => Math.random() * (b - a) + a;
@@ -363,7 +428,7 @@
         standSlinkyAt(bx, stepSurfaceAt(bx));
         slinky.maxStepIndex = s.index;
         startStepIndex = s.index;
-        goalIndex = startStepIndex + GOAL_STEPS;
+        goalIndex = startStepIndex + goalSteps;
       }
 
       // Continuous stair surface height at x (fills gaps between steps).
@@ -457,6 +522,75 @@
         try { localStorage.setItem(TROPHY_KEY, String(trophies)); } catch (e) { /* storage unavailable */ }
       }
 
+      // ---------- Level progress + level menu ----------
+      function loadLevelProgress() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(LEVEL_KEY) || '{}') || {};
+          const unlocked = parseInt(raw.unlocked, 10);
+          const selected = parseInt(raw.selected, 10);
+          levelsUnlocked = (isFinite(unlocked) && unlocked > 0) ? Math.min(unlocked, LEVELS.length) : 1;
+          levelIndex = (isFinite(selected) && selected >= 0) ? Math.min(selected, levelsUnlocked - 1) : 0;
+        } catch (e) {
+          levelsUnlocked = 1;
+          levelIndex = 0;
+        }
+      }
+
+      function saveLevelProgress() {
+        try { localStorage.setItem(LEVEL_KEY, JSON.stringify({ unlocked: levelsUnlocked, selected: levelIndex })); } catch (e) { /* storage unavailable */ }
+      }
+
+      function currentLevel() { return LEVELS[levelIndex] || LEVELS[0]; }
+
+      function renderLevelMenu() {
+        let html = '';
+        for (let i = 0; i < LEVELS.length; i++) {
+          const L = LEVELS[i];
+          const locked = i >= levelsUnlocked;
+          const isCurrent = i === levelIndex;
+          const haz = L.hazards.map(t => HAZARD_ICON[t]).join(' ');
+          const hazNames = L.hazards.join(', ');
+          html += '<div class="lv-item' + (isCurrent ? ' current' : '') + (locked ? ' locked' : '') + '">' +
+            '<div class="lv-num"><small>LEVEL</small>' + (i + 1) + '</div>' +
+            '<div class="lv-info"><div class="lv-name">' + (locked ? '🔒 ' : '') + L.name + '</div>' +
+            '<div class="lv-meta" title="' + hazNames + '">' + L.goal + ' stairs · 🏆 ' + L.reward + (L.reward === 1 ? ' trophy' : ' trophies') + ' · ' + haz + '</div>' +
+            (isCurrent ? '<div class="lv-desc">' + L.desc + '</div>' : '') + '</div>' +
+            (locked
+              ? '<button type="button" class="lv-go" disabled>LOCKED</button>'
+              : '<button type="button" class="lv-go" data-level="' + i + '">PLAY ▶</button>') +
+            '</div>';
+        }
+        levelsList.innerHTML = html;
+      }
+
+      // Pick a level and start a fresh run on it.
+      function startLevel(i) {
+        if (i < 0 || i >= levelsUnlocked) return;
+        levelIndex = i;
+        saveLevelProgress();
+        if (levelsOpen) { levelsOpen = false; levelsEl.style.display = 'none'; }
+        resetGame();
+      }
+
+      function openLevels() {
+        if (shopOpen || levelsOpen) return;
+        levelsOpen = true;
+        pauseStamp = performance.now();
+        // cancel any charge in progress so closing the menu never launches a jump
+        slinky.compressing = false;
+        slinky.compression = 0;
+        renderLevelMenu();
+        levelsEl.style.display = 'flex';
+      }
+
+      function closeLevels() {
+        if (!levelsOpen) return;
+        levelsOpen = false;
+        levelsEl.style.display = 'none';
+        // paused time while the menu is open does not count towards the run timer
+        if (started && !gameOver) runStart += performance.now() - pauseStamp;
+      }
+
       // ---------- Upgrades shop ----------
       function loadUpgrades() {
         const owned = {};
@@ -484,8 +618,8 @@
 
       function showToast(text, ms) {
         toastEl.textContent = text;
-        // In the shop the toast sits at the very top so it doesn't cover the shop title.
-        toastEl.style.top = shopOpen ? '6px' : '';
+        // In a menu the toast sits at the very top so it doesn't cover the menu title.
+        toastEl.style.top = (shopOpen || levelsOpen) ? '6px' : '';
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 2200);
@@ -536,9 +670,9 @@
       }
 
       function openShop() {
-        if (shopOpen) return;
+        if (shopOpen || levelsOpen) return;
         shopOpen = true;
-        shopPausedAt = performance.now();
+        pauseStamp = performance.now();
         // cancel any charge in progress so closing the shop never launches a jump
         slinky.compressing = false;
         slinky.compression = 0;
@@ -551,7 +685,7 @@
         shopOpen = false;
         shopEl.style.display = 'none';
         // paused time while shopping does not count towards the run timer
-        if (started && !gameOver) runStart += performance.now() - shopPausedAt;
+        if (started && !gameOver) runStart += performance.now() - pauseStamp;
       }
 
       function renderLeaderboard(highlightRank) {
@@ -573,7 +707,7 @@
       }
 
       function updateUI() {
-        scorePill.textContent = 'Steps: ' + Math.min(score, GOAL_STEPS) + ' / ' + GOAL_STEPS;
+        scorePill.textContent = 'Lv ' + (levelIndex + 1) + ' · ' + Math.min(score, goalSteps) + ' / ' + goalSteps;
         timePill.textContent = 'Time: ' + fmtTime(runTime);
         bestPill.textContent = 'Best: ' + (leaderboard.length ? fmtTime(leaderboard[0]) : '--');
         trophyPill.textContent = '🏆 ' + trophies +
@@ -581,36 +715,40 @@
       }
 
       function showStart() {
+        const L = currentLevel();
         overlay.style.display = 'flex';
         titleEl.textContent = 'SLINKY STAIRS';
         titleEl.style.color = '#ff5a7a';
-        line1.textContent = 'Boing your cartoon slinky down the stairs! Reach the trophy as fast as you can.';
+        line1.textContent = 'Level ' + (levelIndex + 1) + ': ' + L.name + ' — ' + L.goal +
+          ' wooden stairs, 🏆 ' + L.reward + (L.reward === 1 ? ' trophy' : ' trophies') + ' to win.';
         line2.style.display = '';
         cardScore.textContent = '';
         renderLeaderboard(0);
         btn.textContent = 'BOING!';
+        nextBtn.style.display = 'none';
         hint.style.opacity = '1';
       }
 
       function showGameOver(reason) {
+        const def = HAZARD_DEFEAT[reason] || { title: 'BONK!', color: '#ff7a3d', msg: 'Your slinky took a tumble.' };
         gameOver = true;
         started = false;
         runTime = Math.max(0, (performance.now() - runStart) / 1000);
         updateUI();
         overlay.style.display = 'flex';
-        titleEl.textContent = reason === 'wave' ? 'SPLASH!' : 'BONK!';
-        titleEl.style.color = reason === 'wave' ? '#3aa7ff' : '#ff7a3d';
-        line1.textContent = reason === 'wave'
-          ? 'The wave hit you! Climb 1 stair back (Arrow Left) to dodge it.'
-          : 'Your slinky took a tumble.';
-        cardScore.textContent = 'Steps: ' + Math.min(score, GOAL_STEPS) + ' / ' + GOAL_STEPS + '  -  Time: ' + fmtTime(runTime);
+        titleEl.textContent = def.title;
+        titleEl.style.color = def.color;
+        line1.textContent = def.msg;
+        cardScore.textContent = 'Steps: ' + Math.min(score, goalSteps) + ' / ' + goalSteps + '  -  Time: ' + fmtTime(runTime);
         line2.style.display = 'none';
         renderLeaderboard(0);
         btn.textContent = 'AGAIN!';
+        nextBtn.style.display = 'none';
         hint.style.opacity = '0';
       }
 
       function showWin() {
+        const L = currentLevel();
         gameOver = true;
         started = false;
         // Freeze final time and add it to the personal leaderboard.
@@ -622,23 +760,33 @@
         leaderboard = leaderboard.slice(0, LB_SIZE);
         saveLeaderboard();
         const rank = leaderboard.indexOf(runTime) + 1; // 0 if it didn't make the top 3
-        // Winning earns a trophy: bump and save the trophy balance.
-        trophies++;
+        // Winning pays out this level's trophy reward and unlocks the next level.
+        const reward = L.reward;
+        trophies += reward;
         saveTrophies();
+        const hasNext = levelIndex + 1 < LEVELS.length;
+        const justUnlocked = hasNext && levelsUnlocked < levelIndex + 2;
+        if (justUnlocked) levelsUnlocked = Math.min(LEVELS.length, levelIndex + 2);
+        saveLevelProgress();
         updateUI();
         bouncePill();
         overlay.style.display = 'flex';
-        titleEl.textContent = 'YOU WIN!';
+        titleEl.textContent = 'LEVEL ' + (levelIndex + 1) + ' CLEAR!';
         titleEl.style.color = '#f0a400';
-        line1.textContent = isNewBest
-          ? 'You made it to the end in record time! New personal best!'
-          : 'You made it to the end. Trophy earned!';
+        let msg = isNewBest
+          ? 'Record time! +' + reward + (reward === 1 ? ' trophy' : ' trophies') + ' earned.'
+          : 'Level cleared! +' + reward + (reward === 1 ? ' trophy' : ' trophies') + ' earned.';
+        if (justUnlocked) msg += ' Level ' + (levelIndex + 2) + ' unlocked!';
+        else if (!hasNext) msg += ' You beat every level!';
+        line1.textContent = msg;
         cardScore.textContent = (isNewBest ? 'NEW BEST! ' : '') + 'Time: ' + fmtTime(runTime) +
           '  -  ' + (rank ? '#' + rank + ' on your leaderboard' : 'outside the top 3') +
-          '  -  🏆 ' + trophies + (trophies === 1 ? ' trophy' : ' trophies');
+          '  -  🏆 ' + trophies;
         line2.style.display = 'none';
         renderLeaderboard(rank);
-        btn.textContent = 'PLAY AGAIN';
+        btn.textContent = 'RETRY LEVEL';
+        nextBtn.style.display = hasNext ? 'inline-block' : 'none';
+        if (hasNext) nextBtn.textContent = 'NEXT LEVEL ▶';
         hint.style.opacity = '0';
         const c = slinkyCenter();
         spawnBurst(c.x, c.y);
@@ -646,6 +794,8 @@
       }
 
       function resetGame() {
+        const L = currentLevel();
+        goalSteps = L.goal;
         score = 0;
         gameOver = false;
         started = true;
@@ -657,13 +807,8 @@
         placeSlinkyOnStart();
         slinky.dir = 1;
         score = Math.max(0, slinky.maxStepIndex - startStepIndex); // progress = actual stairs descended
-        wave.active = false;
-        wave.timer = WAVE_INTERVAL;
-        wave.warning = 0;
-        wave.phase = 0;
-        wave.hold = 0;
-        wave.fade = 0;
-        shieldLeft = upgrades.shield || 0; // Wave Shield gives one saved wave hit per run
+        resetHazards();
+        shieldLeft = upgrades.shield || 0; // Wave Shield gives one saved hit per run
         seedStars();
         updateUI();
         overlay.style.display = 'none';
@@ -672,14 +817,14 @@
 
       // Input
       function press(dir) {
-        if (shopOpen) return;
+        if (shopOpen || levelsOpen) return;
         if (!started || gameOver) { resetGame(); return; }
         if (dir) slinky.dir = dir; // -1 = up stairs, 1 = down stairs
         slinky.compressing = true;
       }
 
       function release() {
-        if (shopOpen) return;
+        if (shopOpen || levelsOpen) return;
         if (!started || gameOver) return;
         if (!slinky.compressing) return;
         slinky.compressing = false;
@@ -773,16 +918,18 @@
           slinky.maxStepIndex = stepIndex;
           score = Math.max(0, slinky.maxStepIndex - startStepIndex);
           updateUI();
-          if (score >= GOAL_STEPS) { showWin(); return; }
+          if (score >= goalSteps) { showWin(); return; }
         }
       }
 
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'Escape' && shopOpen) {
+        if (e.code === 'Escape' && (shopOpen || levelsOpen)) {
           e.preventDefault();
-          closeShop();
+          if (shopOpen) closeShop();
+          if (levelsOpen) closeLevels();
           return;
         }
+        if (shopOpen || levelsOpen) { e.preventDefault(); return; } // menus pause the game
         if (e.code === 'ArrowLeft') {
           e.preventDefault();
           if (!e.repeat) press(-1); // up the stairs (back)
@@ -820,6 +967,29 @@
         buyUpgrade(b.getAttribute('data-up'));
       });
 
+      // Level menu + next level / retry buttons
+      nextBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (levelIndex + 1 < LEVELS.length) startLevel(levelIndex + 1);
+      });
+      nextBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      levelsBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openLevels(); });
+      levelsBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      levelsBtnCard.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openLevels(); });
+      levelsBtnCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+      levelsClose.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeLevels(); });
+      levelsClose.addEventListener('pointerdown', (e) => e.stopPropagation());
+      levelsCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+      levelsEl.addEventListener('click', (e) => { if (e.target === levelsEl) closeLevels(); }); // click the dim backdrop to close
+      levelsList.addEventListener('click', (e) => {
+        const b = e.target.closest ? e.target.closest('button[data-level]') : null;
+        if (!b || b.disabled) return;
+        e.preventDefault();
+        e.stopPropagation();
+        startLevel(parseInt(b.getAttribute('data-level'), 10));
+      });
+
       // Effects
       function spawnPoof(x, y, color, n) {
         for (let i = 0; i < n; i++) {
@@ -852,82 +1022,115 @@
         return s ? s.index : slinky.maxStepIndex;
       }
 
-      function spawnWave() {
-        // Start one stair below the player, climb exactly one stair, then stop.
-        const player = currentStepObj();
-        if (!player) return;
-        wave.targetStep = player.index;
-        wave.startX = player.x + STEP_W * 1.5; // middle of the stair below
-        wave.stopX = player.x + STEP_W * 0.5;  // middle of the player's stair
-        wave.x = wave.startX;
-        wave.y = stepSurfaceAt(wave.x) + 6;
-        wave.active = true;
-        wave.phase = 0;
-        wave.warning = 0;
-        wave.hold = 0;
-        wave.fade = 0;
+      // ---------- Hazards: wave, tornado, fire ----------
+      // Each level activates a different mix (see LEVELS). Every hazard targets the
+      // stair you were standing on when its warning ends: leave that stair before
+      // it strikes (hop up, hop down or jump away) and you're safe.
+      function resetHazards() {
+        hazards = [];
+        const L = currentLevel();
+        const rate = L.rate || 1;
+        for (const t of Object.keys(HAZARD_BASE)) {
+          hazardTimers[t] = L.hazards.includes(t) ? Math.round(HAZARD_BASE[t].interval / rate) : Infinity;
+        }
       }
 
-      function updateWave() {
+      function spawnHazard(type) {
+        const player = currentStepObj();
+        if (!player) return;
+        const centerX = player.x + player.w * 0.5;
+        const rate = currentLevel().rate || 1;
+        if (type === 'wave') {
+          const startX = centerX + STEP_W; // middle of the stair below
+          hazards.push({ type: 'wave', phase: 'move', x: startX, y: stepSurfaceAt(startX) + 6, stopX: centerX, phaseT: 0, fade: 0, targetStep: player.index, phaseAnim: 0 });
+        } else if (type === 'tornado') {
+          const above = stepByIndex(player.index - 1);
+          const startX = above ? above.x + above.w * 0.5 : centerX - STEP_W; // comes from the stair above
+          hazards.push({ type: 'tornado', phase: 'move', x: startX, y: stepSurfaceAt(startX), stopX: centerX, phaseT: 0, fade: 0, targetStep: player.index, spin: 0, rate });
+        } else if (type === 'fire') {
+          hazards.push({ type: 'fire', phase: 'sizzle', x: centerX, y: player.y, phaseT: 0, fade: 0, targetStep: player.index });
+        }
+      }
+
+      function updateHazards() {
         if (!started || gameOver) return;
+        const L = currentLevel();
+        const rate = L.rate || 1;
 
-        if (!wave.active) {
-          wave.timer--;
-          if (wave.timer <= 120) wave.warning = wave.timer; // show warning for ~2s
-          if (wave.timer <= 0) {
-            spawnWave();
-            wave.timer = WAVE_INTERVAL;
+        // Count down each hazard timer and spawn when it hits zero.
+        for (const t of L.hazards) {
+          if (!isFinite(hazardTimers[t])) hazardTimers[t] = Math.round(HAZARD_BASE[t].interval / rate);
+          hazardTimers[t]--;
+          if (hazardTimers[t] <= 0) {
+            spawnHazard(t);
+            hazardTimers[t] = Math.round(HAZARD_BASE[t].interval / rate);
           }
-          return;
         }
 
-        wave.phase += 0.18;
-
-        // Climb up one stair, pause, then fade out — never chase beyond that stair.
-        if (wave.hold > 0) {
-          wave.hold--;
-          if (wave.hold === 0) wave.fade = WAVE_FADE;
-        } else if (wave.fade > 0) {
-          wave.fade--;
-          if (wave.fade <= 0) { wave.active = false; return; }
-        } else {
-          wave.x = Math.max(wave.stopX, wave.x - WAVE_SPEED);
-          wave.y = stepSurfaceAt(wave.x) + 6;
-          if (wave.x <= wave.stopX) wave.hold = WAVE_HOLD;
-        }
-
-        // Off-screen failsafe
-        if (wave.x < -220 || wave.y < -220 || wave.x > W + 260) {
-          wave.active = false;
-          return;
-        }
-
-        // No collision once the wave is fading away, or while the slinky is mid-hop
-        // (it has already sprung off that stair, so the wave just splashes where it was).
-        if (wave.fade > 0 || slinky.mode === 'hop') return;
-
-        // The wave only splashes the stair you were standing on when it spawned:
-        // stay put and it gets you; climb one stair back (or hop away) to dodge.
         const c = slinkyCenter();
-        if (Math.abs(c.x - wave.x) < 50 && Math.abs(c.y - wave.y) < 62
-            && currentStepIndex() === wave.targetStep) {
-          if (shieldLeft > 0) {
-            // Wave Shield upgrade: absorb the hit and let the run continue.
-            shieldLeft--;
-            wave.fade = WAVE_FADE; // the wave splashes out early
-            wave.hold = 0;
-            shake = 7;
-            spawnBurst(c.x, c.y - 12);
-            spawnPoof(c.x, c.y - 24, '#8fd8ff', 8);
-            showToast('🛡️ Shield absorbed the wave! ' +
-              (shieldLeft > 0 ? shieldLeft + ' shield left.' : 'No shields left — dodge the next one!'));
-            updateUI();
-            return;
+        const canHit = slinky.mode !== 'hop'; // mid-hop = airborne, can't be hit
+
+        for (const h of hazards) {
+          h.phaseT = (h.phaseT || 0) + 1;
+
+          if (h.phase === 'fade') {
+            h.fade--;
+            if (h.fade <= 0) h.dead = true;
+            continue;
           }
-          shake = 8;
-          spawnBurst(c.x, c.y);
-          showGameOver('wave');
+
+          if (h.type === 'wave') {
+            h.phaseAnim = (h.phaseAnim || 0) + 0.18;
+            if (h.phase === 'move') {
+              h.x = Math.max(h.stopX, h.x - WAVE_SPEED * rate);
+              h.y = stepSurfaceAt(h.x) + 6;
+              if (h.x <= h.stopX) { h.phase = 'hold'; h.phaseT = 0; }
+            } else if (h.phase === 'hold' && h.phaseT >= WAVE_HOLD) {
+              h.phase = 'fade'; h.fade = WAVE_FADE;
+            }
+          } else if (h.type === 'tornado') {
+            h.spin = (h.spin || 0) + 0.34;
+            if (h.phase === 'move') {
+              h.x = Math.min(h.stopX, h.x + TORNADO_SPEED * rate);
+              h.y = stepSurfaceAt(h.x);
+              if (h.x >= h.stopX) { h.phase = 'hold'; h.phaseT = 0; }
+            } else if (h.phase === 'hold' && h.phaseT >= TORNADO_HOLD) {
+              h.phase = 'fade'; h.fade = TORNADO_FADE;
+            }
+          } else if (h.type === 'fire') {
+            if (h.phase === 'sizzle' && h.phaseT >= FIRE_SIZZLE) { h.phase = 'burn'; h.phaseT = 0; }
+            else if (h.phase === 'burn' && h.phaseT >= FIRE_BURN) { h.phase = 'fade'; h.fade = FIRE_FADE; }
+          }
+
+          // Off-screen failsafe
+          if (h.x < -220 || h.x > W + 260 || h.y < -260) { h.dead = true; continue; }
+
+          // Is this hazard dangerous right now?
+          if (!canHit || h.phase === 'fade') continue;
+          const dangerous = h.type === 'fire' ? (h.phase === 'burn') : (h.phase === 'move' || h.phase === 'hold');
+          if (!dangerous) continue;
+
+          const near = Math.abs(c.x - h.x) < (h.type === 'fire' ? 42 : 50) && Math.abs(c.y - h.y) < (h.type === 'fire' ? 72 : 64);
+          if (near && currentStepIndex() === h.targetStep) {
+            if (shieldLeft > 0) {
+              // Shield upgrade: absorb the hit, dissolve the hazard and let the run continue.
+              shieldLeft--;
+              h.phase = 'fade'; h.fade = 24;
+              shake = 7;
+              spawnBurst(c.x, c.y - 12);
+              spawnPoof(c.x, c.y - 24, '#8fd8ff', 8);
+              showToast('🛡️ Shield absorbed the ' + h.type + '! ' +
+                (shieldLeft > 0 ? shieldLeft + ' shield left.' : 'No shields left — dodge the next one!'));
+              updateUI();
+            } else {
+              shake = 8;
+              spawnBurst(c.x, c.y);
+              showGameOver(h.type);
+              return;
+            }
+          }
         }
+        hazards = hazards.filter(h => !h.dead);
       }
 
       // The key mechanic: recycle a fixed pool of steps.
@@ -978,7 +1181,7 @@
           for (const st of stars) st.y -= shift;
           for (const p of particles) p.y -= shift;
           slinky.y -= shift;
-          if (wave.active) wave.y -= shift;
+          for (const h of hazards) h.y -= shift;
         }
         const maxY = Math.max(...steps.map(s => s.y));
         if (maxY < 260) {
@@ -987,12 +1190,12 @@
           for (const st of stars) st.y -= shift;
           for (const p of particles) p.y -= shift;
           slinky.y -= shift;
-          if (wave.active) wave.y -= shift;
+          for (const h of hazards) h.y -= shift;
         }
       }
 
       function tick() {
-        if (!started || gameOver || shopOpen) return; // shop open = run paused
+        if (!started || gameOver || shopOpen || levelsOpen) return; // a menu is open = run paused
         // Run timer (real time, so 60Hz/120Hz screens time the same)
         runTime = Math.max(0, (performance.now() - runStart) / 1000);
         timePill.textContent = 'Time: ' + fmtTime(runTime);
@@ -1052,14 +1255,14 @@
         for (const st of stars) { st.x -= worldX; st.y -= worldY; }
         for (const p of particles) { p.x -= worldX * 0.3; p.y -= worldY * 0.3; }
         slinky.x -= worldX; slinky.y -= worldY;
-        if (wave.active) { wave.x -= worldX; wave.y -= worldY; }
+        for (const h of hazards) { h.x -= worldX; h.y -= worldY; }
 
         // Recycle the fixed step pool, then rebuild the slinky centerline in screen space
         recycleSteps();
         updateSlinkyNodes();
 
-        // Hazard wave timer/update (climbs up the stairs every ~10s)
-        updateWave();
+        // Hazards (wave, tornado, fire) for the current level
+        updateHazards();
 
         for (const st of stars) st.bob += 0.06;
         for (const st of stars) {
@@ -1270,30 +1473,35 @@
         ctx.restore();
       }
 
-      function drawWave() {
-        if (!wave.active && !(wave.warning > 0 && !gameOver && started)) return;
-
-        // Warning indicator before wave spawns
-        if (!wave.active && wave.warning > 0) {
-          const alpha = 0.35 + 0.25 * Math.sin(performance.now() * 0.02);
+      // Warning banners at the top-right, one per hazard that is about to arrive.
+      function drawHazardWarnings() {
+        if (!started || gameOver) return;
+        const L = currentLevel();
+        let slot = 0;
+        for (const t of L.hazards) {
+          const base = HAZARD_BASE[t];
+          if (!isFinite(hazardTimers[t]) || hazardTimers[t] > base.warn) continue;
+          const alpha = 0.55 + 0.35 * Math.sin(performance.now() * 0.02);
+          const y = 70 + slot * 48;
           ctx.save();
           ctx.globalAlpha = alpha;
-          ctx.fillStyle = '#4fc3ff';
+          ctx.fillStyle = base.color;
           ctx.strokeStyle = '#2b2b2b';
           ctx.lineWidth = 3;
-          roundRect(W - 210, 70, 190, 44, 12, true, true);
+          roundRect(W - 224, y, 204, 40, 12, true, true);
           ctx.globalAlpha = 1;
-          ctx.fillStyle = '#10324a';
-          ctx.font = 'bold 16px Trebuchet MS, sans-serif';
-          ctx.fillText('WAVE COMING!', W - 190, 98);
+          ctx.fillStyle = base.text;
+          ctx.font = 'bold 15px Trebuchet MS, sans-serif';
+          ctx.fillText(HAZARD_ICON[t] + ' ' + base.label, W - 208, y + 26);
           ctx.restore();
-          return;
+          slot++;
         }
+      }
 
-        const x = wave.x;
-        const y = wave.y;
+      function drawWaveHazard(h) {
+        const x = h.x, y = h.y;
         ctx.save();
-        if (wave.fade > 0) ctx.globalAlpha = wave.fade / WAVE_FADE;
+        if (h.phase === 'fade') ctx.globalAlpha = clamp(h.fade / WAVE_FADE, 0, 1);
         // splash body
         ctx.fillStyle = 'rgba(80, 190, 255, 0.75)';
         ctx.strokeStyle = '#2b2b2b';
@@ -1306,29 +1514,130 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-
         // foam
         ctx.fillStyle = 'rgba(255,255,255,0.9)';
         for (let i = 0; i < 4; i++) {
           const ox = -20 + i * 18;
-          const oy = -8 + Math.sin(wave.phase + i) * 4;
+          const oy = -8 + Math.sin(h.phaseAnim + i) * 4;
           ctx.beginPath();
           ctx.arc(x + ox, y + oy, 7, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
-
         // droplets
         ctx.fillStyle = '#8fd8ff';
         for (let i = 0; i < 3; i++) {
           const dx = -10 + i * 16;
-          const dy = -30 - Math.abs(Math.sin(wave.phase * 1.2 + i)) * 10;
+          const dy = -30 - Math.abs(Math.sin(h.phaseAnim * 1.2 + i)) * 10;
           ctx.beginPath();
           ctx.arc(x + dx, y + dy, 4, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
         ctx.restore();
+      }
+
+      function drawTornadoHazard(h) {
+        const x = h.x, y = h.y;   // y = stair surface at its base
+        ctx.save();
+        if (h.phase === 'fade') ctx.globalAlpha = clamp(h.fade / TORNADO_FADE, 0, 1);
+        // Stacked spinning ellipses: wide funnel top, narrow base on the stair.
+        const layers = 6;
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < layers; i++) {
+          const k = i / (layers - 1);                 // 0 = top (wide), 1 = bottom (narrow)
+          const cy = y - 76 + k * 68;
+          const rx = 34 - k * 23;                      // 34 → 11
+          const wob = Math.sin(h.spin + i * 1.25) * 4.5;
+          ctx.fillStyle = i % 2 === 0 ? '#cbd6e0' : '#a9b8c7';
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.beginPath();
+          ctx.ellipse(x + wob, cy, rx, 9 - k * 2, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+        // Swirl lines
+        ctx.strokeStyle = 'rgba(70,84,100,0.85)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          const cy = y - 62 + i * 18;
+          const rx = 26 - i * 6;
+          ctx.beginPath();
+          ctx.ellipse(x + Math.sin(h.spin + i) * 3, cy, rx, 5, 0, 0.2 + h.spin * 0.25, Math.PI * 1.1 + h.spin * 0.25);
+          ctx.stroke();
+        }
+        // Orbiting debris specks
+        ctx.fillStyle = '#8a6a3a';
+        for (let i = 0; i < 4; i++) {
+          const a = h.spin * 1.4 + i * Math.PI / 2;
+          const rx = 31 - i * 3;
+          ctx.beginPath();
+          ctx.arc(x + Math.cos(a) * rx, y - 66 + i * 15 + Math.sin(a) * 7, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawFireHazard(h) {
+        const x = h.x, y = h.y;   // x = middle of the targeted stair, y = its surface
+        ctx.save();
+        if (h.phase === 'fade') ctx.globalAlpha = clamp(h.fade / FIRE_FADE, 0, 1);
+        if (h.phase === 'sizzle') {
+          // Warning: glowing ring on the stair, rising embers and a big "!".
+          const pulse = 0.5 + 0.5 * Math.sin(h.phaseT * 0.45);
+          ctx.globalAlpha = 0.35 + 0.55 * pulse;
+          ctx.strokeStyle = '#ff7a2d';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(x, y - 2, 30 + 6 * pulse, 8, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#ffb84d';
+          for (let i = 0; i < 4; i++) {
+            const ex = x - 18 + i * 12;
+            const ey = y - 8 - ((h.phaseT * 1.6 + i * 13) % 26);
+            ctx.beginPath(); ctx.arc(ex, ey, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          ctx.font = 'bold 26px Trebuchet MS, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.lineWidth = 4;
+          ctx.strokeText('!', x, y - 22);
+          ctx.fillStyle = '#ff5722';
+          ctx.fillText('!', x, y - 22);
+          ctx.textAlign = 'left';
+        } else {
+          // Flames: three cartoon flames with flicker.
+          const t = h.phaseT * 0.3;
+          const flames = [[-15, 30, 0], [0, 48, 1.6], [15, 28, 3.1]];
+          for (const [ox, fh, ph] of flames) {
+            const fl = Math.sin(t + ph) * 4;
+            const fx = x + ox, by = y - 2, top = by - fh - fl;
+            ctx.fillStyle = '#ff7a1f';
+            ctx.strokeStyle = '#2b2b2b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(fx - 11, by);
+            ctx.quadraticCurveTo(fx - 14, by - fh * 0.45, fx + fl * 0.4, top);
+            ctx.quadraticCurveTo(fx + 14, by - fh * 0.45, fx + 11, by);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffe15a';
+            ctx.beginPath();
+            ctx.moveTo(fx - 5.5, by);
+            ctx.quadraticCurveTo(fx - 7, by - fh * 0.35, fx + fl * 0.25, by - fh * 0.62);
+            ctx.quadraticCurveTo(fx + 7, by - fh * 0.35, fx + 5.5, by);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawHazards() {
+        drawHazardWarnings();
+        for (const h of hazards) {
+          if (h.type === 'wave') drawWaveHazard(h);
+          else if (h.type === 'tornado') drawTornadoHazard(h);
+          else if (h.type === 'fire') drawFireHazard(h);
+        }
       }
 
       function roundRect(x, y, w, h, r, fill, stroke) {
@@ -1785,7 +2094,7 @@
         }
         drawHouse();
         drawSteps();
-        drawWave();
+        drawHazards();
         drawStars();
         drawParticles();
         drawSlinky();
@@ -1802,6 +2111,9 @@
       leaderboard = loadLeaderboard();
       trophies = loadTrophies();
       upgrades = loadUpgrades();
+      loadLevelProgress();
+      goalSteps = currentLevel().goal;
+      resetHazards();
       makeSteps();
       placeSlinkyOnStart();
       seedStars();

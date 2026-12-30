@@ -1,7 +1,8 @@
 # Slinky Stairs
 
-A tiny, single-file 2D browser game: bounce a springy cartoon slinky down the
-stairs, reach the trophy, and beat your best time.
+A tiny, single-file 2D browser game: bounce a springy cartoon slinky down wooden
+stairs inside a house, dodge hazards across 5 levels, earn trophies, buy upgrades
+and beat your best time.
 
 No build step, no server, no dependencies, no external images or libraries —
 everything lives in `index.html` (HTML + CSS + JS + Canvas).
@@ -21,7 +22,9 @@ The online version is published automatically from `main` by GitHub Pages
 | Hold **Space**, **Arrow Down**, **Arrow Up**, **Arrow Right**, click or tap | Squish the slinky and charge a jump **down** the stairs |
 | Hold **Arrow Left** | Squish and charge a jump **up** the stairs (backwards) |
 | Release | Spring into an arch over the next stair(s) and flip onto the landing stair |
-| **BOING! / Play Again** button (or any key after a run ends) | Start a new run |
+| **BOING! / RETRY LEVEL / NEXT LEVEL ▶** button (or any key after a run ends) | Start a run / retry the level / go to the next level |
+| **🗺️ Levels** button | Open the level menu (pauses a run; closes with BACK, Esc or a backdrop click) |
+| **🛠️ Upgrades** button | Open the upgrades shop (also pauses a run) |
 
 Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stairs up).
 
@@ -42,31 +45,57 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   charging (sweat drop and trembling at full charge), a wide-eyed "whee" face on
   the arch, a squeezed effort face during the flip, and a happy squashed grin on
   landing.
-- **Wave hazard** – every ~10 seconds a wave climbs one stair below you. It only
-  splashes the stair you were standing on, so climb one stair back (Arrow Left)
-  or hop away to dodge it.
-- **Goal** – reach 30 stairs to win the trophy.
+- **"Infinite" stairs** – a fixed pool of 18 stairs is recycled as it leaves the
+  screen, so the staircase looks endless but is not actually infinite.
+- **Levels** – the game has 5 levels. Each one is longer, pays more trophies and
+  adds a hazard to dodge. Win a level to unlock the next; the win screen lets you
+  **RETRY LEVEL** or go to the **NEXT LEVEL ▶**. The 🗺️ **Levels** button (top
+  bar, or beside BOING! on the cards) opens the level menu, which shows each
+  level's length, reward and hazards; picking a level starts a fresh run on it.
+  Opening the level or upgrades menu mid-run pauses the game and the timer.
+  Progress is saved in `localStorage` (`slinkyStairs.levels.v1`).
+- **Hazards** – every hazard targets the stair you were standing on when its
+  warning ends: leave that stair (hop up, hop down or jump away) before it
+  strikes and you're safe. A banner at the top-right announces each one.
+  - 🌊 **Wave** – climbs onto your stair from the stair below.
+  - 🌪️ **Tornado** – sweeps down from the stair above, then spins in place on
+    your stair for a while.
+  - 🔥 **Fire** – your stair glows and sizzles, then bursts into flames for a
+    moment.
+  A shield (see Upgrades) absorbs one hazard hit per run.
 - **Timer + personal leaderboard** – a live timer runs in the top bar; winning
   runs are added to your personal top-3 leaderboard, saved in the browser's
   `localStorage` (`slinkyStairs.leaderboard.v1`). The board is per browser/origin.
-- **Trophy counter** – the 🏆 pill in the top bar counts every win. It goes up by
-  one each time you reach the goal (the win card also shows the total) and is
-  saved in `localStorage` (`slinkyStairs.trophies.v1`), so it carries across
-  sessions. Losing a run does not add a trophy.
+- **Trophy counter** – the 🏆 pill in the top bar is your spendable trophy
+  balance: each win pays that level's reward (1–5 trophies) and purchases in the
+  shop subtract from it. Saved in `localStorage` (`slinkyStairs.trophies.v1`).
+  Losing a run does not add a trophy.
 - **Upgrades shop** – click **🛠️ Upgrades** (top bar during a run, or the
   Upgrades button on the start / win / game-over card) to open the shop. Spend
   trophies on upgrades; opening the shop pauses a run (the timer pauses too).
   Owned upgrades are saved in `localStorage` (`slinkyStairs.upgrades.v1`).
 
+### Levels
+
+| Level | Name | Stairs | Trophy reward | Hazards |
+| --- | --- | --- | --- | --- |
+| 1 | Cozy Stairwell | 30 | 🏆 1 | 🌊 wave |
+| 2 | Long Hallway | 42 | 🏆 2 | 🌊 wave + 🌪️ tornado |
+| 3 | Candlelit Attic | 54 | 🏆 3 | 🌊 wave + 🌪️ tornado + 🔥 fire |
+| 4 | Creaky Cellar | 68 | 🏆 4 | all three, 1.25× faster |
+| 5 | Grand Staircase | 84 | 🏆 5 | all three, 1.5× faster |
+
+Win a level to unlock the next one. Beating level 5 clears the game ("You beat
+every level!") and you can keep replaying any unlocked level for faster times
+and trophies.
+
 ### Upgrades
 
 | Upgrade | Cost (trophies) | What it does |
 | --- | --- | --- |
-| 🛡️ **Wave Shield** | 3 | Extra life: the first wave that hits you in a run pops the shield instead of ending the run. The 🏆 pill shows `🛡️ 1` while a shield is active. |
+| 🛡️ **Wave Shield** | 3 | Extra life: the first hazard (wave, tornado or fire) that hits you in a run pops the shield instead of ending the run. The 🏆 pill shows `🛡️ 1` while a shield is active. |
 | ⚡ **Super Spring** | Lv 1: 3 · Lv 2: 5 | Higher, further jumps. Full-squish jumps reach 4 stairs down at Lv 1 and 5 at Lv 2 (up-stairs: up to 3), with a taller, longer arch. |
 | 💨 **Quick Spring** | Lv 1: 2 · Lv 2: 4 · Lv 3: 6 | Springs and unsprings much faster: charge builds quicker (Lv 3 fills in ~0.11 s instead of ~0.5 s) and each arch/flip finishes sooner (Lv 3 is ~2.35× faster), plus the landing wobble settles faster. |
-- **"Infinite" stairs** – a fixed pool of 18 stairs is recycled as it leaves the
-  screen, so the staircase looks endless but is not actually infinite.
 
 ## Project layout
 
@@ -80,7 +109,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v1.0`).
+- **`main`** – the latest stable version (currently `v2.0`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -116,16 +145,18 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.2` | Adds the Upgrades shop: spend trophies on **Wave Shield** (extra life, 3 trophies) and **Super Spring** (higher/further jumps, Lv 1 = 3 / Lv 2 = 5 trophies). |
 | `v1.3` | Adds the third upgrade, **Quick Spring** (3 levels, costs 2 / 4 / 6): faster charge-up, faster arch/flip hops and faster spring-back. |
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
+| `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 
 ## Tuning cheat sheet
 
 All gameplay values live near the top of the `<script>` block in `index.html`:
 
 - `STEP_W`, `STEP_H` – stair size
-- `GOAL_STEPS` – stairs needed to win (30)
+- `LEVELS` – each level's name, goal (stairs), trophy reward, hazards and speed rate
+- `HAZARD_BASE` – spawn interval and warning time for wave / tornado / fire
+- `WAVE_SPEED`, `WAVE_HOLD`, `WAVE_FADE`, `TORNADO_SPEED`, `TORNADO_HOLD`, `TORNADO_FADE`, `FIRE_SIZZLE`, `FIRE_BURN`, `FIRE_FADE` – hazard timing
 - `SLINKY_H`, `NODE_COUNT` – slinky height / number of coil rings
 - `CHARGE_RATE` – how fast holding builds jump power (~0.5 s to full)
-- `WAVE_INTERVAL`, `WAVE_SPEED`, `WAVE_HOLD`, `WAVE_FADE` – wave timing
 - `WOODS` – the three wooden plank palettes used for the recycled stairs
 - `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
 - `QUICK_CHARGE_MUL`, `QUICK_HOP_MUL` – Quick Spring speed multipliers per level
