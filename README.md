@@ -25,6 +25,8 @@ The online version is published automatically from `main` by GitHub Pages
 | **BOING! / RETRY LEVEL / NEXT LEVEL ▶** button (or any key after a run ends) | Start a run / retry the level / go to the next level |
 | **🗺️ Levels** button | Open the level menu (also where REBIRTH lives; pauses a run; closes with BACK, Esc or a backdrop click) |
 | **🛠️ Upgrades** button | Open the upgrades shop (also pauses a run) |
+| **World 2 (Upstairs):** hold **Space / Arrow Up / Arrow Left** or tap | Squish and charge a jump **UP** the stairs (towards the goal) |
+| **World 2 (Upstairs):** hold **Arrow Down / Arrow Right** | Jump back **down** the stairs |
 | **Boss level:** Arrow keys / WASD or click-tap-drag | Fly the sky ship around and dodge the boss's projectiles |
 
 Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stairs up).
@@ -51,13 +53,16 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   landing.
 - **"Infinite" stairs** – a fixed pool of 18 stairs is recycled as it leaves the
   screen, so the staircase looks endless but is not actually infinite.
-- **Levels** – the game has 5 stair levels plus a hidden boss level. Each stair
-  level is longer, pays more trophies and adds a hazard to dodge. Win a level to
-  unlock the next; the win screen lets you **RETRY LEVEL** or go to the
-  **NEXT LEVEL ▶**. The 🗺️ **Levels** button (top bar, or beside BOING! on the
-  cards) opens the level menu, which shows each level's length, reward and
-  hazards; picking a level starts a fresh run on it. Opening the level or
-  upgrades menu mid-run pauses the game and the timer. Progress is saved in
+- **Levels + two worlds** – the game has two worlds, each with 5 stair levels
+  and a boss (see the Levels table below). **World 1 · Downstairs** is the
+  original climb down the house. **World 2 · Upstairs** is the same house at
+  dusk, but you climb **UP** the stairs (hold Space / Arrow Up / Arrow Left /
+  tap to hop up, Arrow Down goes back down), the hazards are faster and every
+  level pays more. Win a level to unlock the next; the win screen lets you
+  **RETRY LEVEL** or go to the **NEXT LEVEL ▶**. The 🗺️ **Levels** button (top
+  bar, or beside BOING! on the cards) opens the level menu with a tab for each
+  world; picking a level starts a fresh run on it. Opening the level or upgrades
+  menu mid-run pauses the game and the timer. Progress is saved in
   `localStorage` (`slinkyStairs.levels.v1`).
 - **Rebirth** – the bottom of the Levels menu tracks your *total trophies earned*
   (all-time, never spent). Once you've earned **10 in total** you can **REBIRTH**
@@ -67,15 +72,20 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   level**. Each further rebirth needs 10 more total trophies (10, 20, 30, ...).
   Rebirths and lifetime trophies are saved in `localStorage`
   (`slinkyStairs.rebirth.v1`); personal best times are kept.
-- **Boss level: Storm Staircase** – unlocked with your first rebirth (and scaled by
-  rebirths). The natural hazards merge into one storm boss: a storm cloud with
-  fire tufts, an angry face and a spinning tornado belly. You fly a **sky ship**
-  (the slinky is the pilot inside the glass dome) and must dodge everything the
-  boss throws — water blobs, fireballs and mini tornadoes — until the **STORM
-  POWER** bar runs out (~21 s). Survive and you win **10 trophies × your rebirth
-  multiplier**; get hit and your shield (if you own one) absorbs it, otherwise
-  the run ends. Higher rebirths mean more projectiles per volley, faster throws
-  and a shorter gap between volleys.
+- **Boss levels** – both worlds end with a sky-ship fight against a storm boss:
+  a storm cloud with fire tufts, an angry face and a spinning tornado belly. You
+  fly a **sky ship** (the slinky is the pilot inside the glass dome) and dodge
+  everything the boss throws — water blobs, fireballs and mini tornadoes — until
+  the **STORM POWER** bar runs out. Get hit and your shield (if you own one)
+  absorbs it, otherwise the run ends. Higher rebirths mean more projectiles per
+  volley, faster throws and a shorter gap between volleys.
+  - 🌩️ **World 1 boss: Storm Staircase** – unlocked with your first rebirth;
+    lasts ~21 s and pays **10 trophies × your rebirth multiplier**. **Beat it 3
+    times** to open World 2 · Upstairs.
+  - 🌩️ **World 2 boss: Storm Summit** – unlocked by beating the World 1 boss 3
+    times **and** having **5 rebirths** and **30 trophies earned in total**;
+    longer (~25 s), faster, with an extra projectile per volley and pays **25
+    trophies × your rebirth multiplier**.
   - **Ship controls:** Arrow keys or WASD to fly, or click/tap-drag on the canvas
     to steer toward the pointer. One key press (or tap) restarts after a loss.
 - **Hazards** – every hazard targets the stair you were standing on when its
@@ -111,11 +121,27 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 | 👹 Boss | **Boss: Storm Staircase** (unlocked by rebirthing) | Stormy sky arena, sky-ship flight | Boss fight (~21 s, survive) | 🏆 10 (× multiplier) | the boss throws 🌊 water, 🔥 fire and 🌪️ tornado projectiles |
 
 All rewards are multiplied by your rebirth multiplier (×1, ×2, ×4, ×8, ...).
-Win a level to unlock the next one. Beating level 5 clears the stair levels
-("You beat every level!") and you can keep replaying any unlocked level for
-faster times and trophies. Rebirth resets the stair levels back to level 1 (and
-wipes trophies/upgrades) but keeps the boss unlocked, upgrades every reward by
-your multiplier, and needs 10 more total trophies each time.
+Win a level to unlock the next one in that world. Beating level 5 clears that
+world's stair levels ("You beat every level!"), and you can keep replaying any
+unlocked level for faster times and trophies. Rebirth resets the stair levels of
+both worlds back to level 1 (and wipes trophies/upgrades) but keeps the bosses
+unlocked, upgrades every reward by your multiplier, and needs 10 more total
+trophies each time. Boss wins are kept through rebirths.
+
+#### World 2 · Upstairs (unlocked by beating the World 1 boss 3 times)
+
+| Level | Name | Look | Stairs (climb UP ↑) | Trophy reward | Hazards |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Upstairs Landing | Cozy stairwell at dusk (dark tint + moonlit sparkles) | 30 | 🏆 3 | 🌊 wave + 🌪️ tornado, 1.25× faster |
+| 2 | Hallway Heights | Long Hallway at dusk | 40 | 🏆 4 | all three, 1.4× faster |
+| 3 | Attic Ascent | Candlelit Attic at dusk | 52 | 🏆 5 | all three, 1.55× faster |
+| 4 | Cellar Climb | Creaky Cellar at dusk | 64 | 🏆 6 | all three, 1.75× faster |
+| 5 | Grand Upturn | Grand Staircase at dusk (carpet runner) | 78 | 🏆 7 | all three, 1.9× faster |
+| 👹 Boss | **Boss: Storm Summit** (needs 5 rebirths + 30 total trophies) | Stormy sky arena, sky-ship flight | Boss fight (~25 s, survive) | 🏆 25 (× multiplier) | faster, more projectiles per volley |
+
+In World 2 the stairs scroll the other way: your slinky starts near the bottom
+and the goal is **above** you, so uphill hops cover fewer stairs per jump — it's
+a lot harder than going down.
 
 ### Upgrades
 
@@ -137,7 +163,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v3.0`).
+- **`main`** – the latest stable version (currently `v3.1`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -175,6 +201,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 | `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
+| `v3.1` | **World 2 · Upstairs + a second boss.** Beat the World 1 boss 3 times to open World 2 (tabs in the Level menu): the same house at dusk, but you climb **up** the stairs (new controls) with faster hazards and bigger rewards. World 2 ends with **Boss: Storm Summit** (unlock: World 2 open + 5 rebirths + 30 total trophies; longer/faster fight, 25 trophies × multiplier). World 1 boss wins are tracked in the menu ("beaten 0/3 for World 2"). |
 | `v3.0` | **Rebirth + Boss level.** Rebirth panel in the Level menu: earn 10 total trophies (then 20, 30, ...) to reset trophies/upgrades/levels and double all trophy rewards (×2, ×4, ×8, ...). Rebirth unlocks the **Boss: Storm Staircase** — a storm-cloud boss (wave + tornado + fire) throws water, fire and tornado projectiles at your sky ship, which you fly with arrows/WASD or by dragging, surviving until its STORM POWER bar empties for 10 trophies × multiplier. |
 
 ## Tuning cheat sheet
@@ -191,7 +218,9 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `drawBackdrop()` (plus `drawHouse`, `drawHallway`, `drawAttic`, `drawCellar`, `drawGrand`) – per-level background art selected by `LEVELS[i].theme`
 - `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
 - `QUICK_CHARGE_MUL`, `QUICK_HOP_MUL` – Quick Spring speed multipliers per level
-- `BOSS_TIME`, `BOSS_REWARD`, `rebirthNeed()` – boss fight length, boss reward, and the total trophies needed for the next rebirth (10 × (rebirths + 1))
+- `BOSS_TIME`, `BOSS2_TIME`, `BOSS_REWARD`, `BOSS2_REWARD`, `rebirthNeed()` – boss fight lengths/rewards, and the total trophies needed for the next rebirth (10 × (rebirths + 1))
+- `WORLD2_BOSS_WINS` (3), `WORLD2_BOSS_REBIRTHS` (5), `WORLD2_BOSS_TROPHIES` (30) – what it takes to open World 2 and its boss
+- `LEVELS[i].up` – true for World 2 levels (goal above, hop up); `LEVELS[i].hardBoss` – the World 2 boss
 - `trophyMultiplier()` – `2^rebirths`, the reward multiplier applied to every level's payout
 - Jump count formula in `beginHop()` – `1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))` stairs down
 - `h1` in `beginHop()` – height of the arch (boosted by Super Spring)

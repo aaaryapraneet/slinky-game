@@ -39,6 +39,12 @@
     .lv-go { flex: none; font-family: inherit; font-weight: 900; font-size: 13px; padding: 6px 8px; border-radius: 11px; border: 2.5px solid #2b2b2b; background: #7ED957; color: #1f4d12; cursor: pointer; box-shadow: 0 3px 0 #2b2b2b; white-space: nowrap; }
     .lv-go:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b2b2b; }
     .lv-go:disabled { cursor: default; background: #eee6d2; color: #8f8674; border-color: #b9ad95; box-shadow: 0 3px 0 #cfc4ad; }
+    #worldTabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 3px; }
+    .world-tab { font-family: inherit; font-weight: 900; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; border: 2.5px solid #2b2b2b; background: #efe7d3; color: #6b6250; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+    .world-tab.current { background: #ffe9a8; color: #2b2b2b; }
+    .world-tab.locked { background: #e4e0d8; color: #8f8674; }
+    .world-tab.current.locked { background: #d9d4c8; color: #5f584b; }
+    .lv-note { text-align: center; background: #efe7d3; border: 2px dashed #b9ad95; border-radius: 12px; padding: 8px 10px; margin-top: 4px; font-size: 12px; font-weight: 800; color: #5c5344; line-height: 1.35; }
     #rebirthPanel { margin-top: 7px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: #2b2545; border: 2px solid #2b2b2b; border-radius: 14px; padding: 6px 8px 6px 12px; }
     #rebirthInfo { font-size: 12px; font-weight: 800; line-height: 1.3; color: #ffeaa0; }
     #rebirthInfo small { display: block; color: #cfd3ff; font-size: 11px; font-weight: 700; }
@@ -148,6 +154,10 @@
       <div id="levelsCard">
         <h1>LEVELS</h1>
         <p id="levelsHint">Win a level to unlock the next: longer stairs, more trophies, new hazards!</p>
+        <div id="worldTabs">
+          <button id="worldTab1" class="world-tab current" type="button">World 1 · Downstairs</button>
+          <button id="worldTab2" class="world-tab" type="button">World 2 · Upstairs 🔒</button>
+        </div>
         <div id="levelsList"></div>
         <div id="rebirthPanel">
           <div id="rebirthInfo"></div>
@@ -187,6 +197,8 @@
       const levelsCard = document.getElementById('levelsCard');
       const levelsList = document.getElementById('levelsList');
       const levelsClose = document.getElementById('levelsClose');
+      const worldTab1 = document.getElementById('worldTab1');
+      const worldTab2 = document.getElementById('worldTab2');
       const rebirthInfo = document.getElementById('rebirthInfo');
       const rebirthBtn = document.getElementById('rebirthBtn');
       const nextBtn = document.getElementById('nextBtn');
@@ -234,28 +246,53 @@
       const UPG_KEY = 'slinkyStairs.upgrades.v1';    // localStorage key for owned upgrade levels
       const LEVEL_KEY = 'slinkyStairs.levels.v1';    // localStorage key for unlocked / selected level
       const REBIRTH_KEY = 'slinkyStairs.rebirth.v1'; // localStorage key for rebirths + lifetime trophies
-      const BOSS_REWARD = 10;        // base trophies for beating the boss (multiplied by rebirths)
-      const BOSS_TIME = 1260;        // frames (~21s at 60fps) the storm boss lasts: survive this long to win
+      const BOSS_REWARD = 10;        // base trophies for beating the World 1 boss (multiplied by rebirths)
+      const BOSS2_REWARD = 25;       // base trophies for beating the World 2 boss (multiplied by rebirths)
+      const BOSS_TIME = 1260;        // frames (~21s at 60fps) the World 1 boss lasts: survive this long to win
+      const BOSS2_TIME = 1500;       // frames (~25s) the World 2 boss lasts (a bit longer and harder)
+      const STAIRS_PER_WORLD = 5;    // stair levels in each world (followed by that world's boss)
+      const WORLD2_BOSS_WINS = 3;    // beat the World 1 boss this many times to open World 2 (Upstairs)
+      const WORLD2_BOSS_REBIRTHS = 5;  // World 2's boss needs this many rebirths ...
+      const WORLD2_BOSS_TROPHIES = 30; // ... and this many trophies earned in total
 
       // Levels: each one is longer, pays more trophies and adds a hazard to dodge.
-      // hazards: which hazards are active; rate: speeds up hazards and their timers.
+      // world 1 = going downstairs; world 2 = "Upstairs": the same climb in reverse (up the stairs!),
+      // faster hazards and a tougher boss. hazards: active hazards; rate: speeds up hazards + timers.
       const LEVELS = [
-        { name: 'Cozy Stairwell', theme: 'cozy', goal: 30, reward: 1, hazards: ['wave'], rate: 1,
+        // ----- WORLD 1: Downstairs -----
+        { world: 1, name: 'Cozy Stairwell', theme: 'cozy', goal: 30, reward: 1, hazards: ['wave'], rate: 1,
           desc: 'Dodge the waves as you bounce down.' },
-        { name: 'Long Hallway', theme: 'hallway', goal: 42, reward: 2, hazards: ['wave', 'tornado'], rate: 1,
+        { world: 1, name: 'Long Hallway', theme: 'hallway', goal: 42, reward: 2, hazards: ['wave', 'tornado'], rate: 1,
           desc: 'Doors line the hallway; a tornado now spins down the stairs too!' },
-        { name: 'Candlelit Attic', theme: 'attic', goal: 54, reward: 3, hazards: ['wave', 'tornado', 'fire'], rate: 1,
+        { world: 1, name: 'Candlelit Attic', theme: 'attic', goal: 54, reward: 3, hazards: ['wave', 'tornado', 'fire'], rate: 1,
           desc: 'Rough rafters and a bare bulb: jump off before the fire bursts.' },
-        { name: 'Creaky Cellar', theme: 'cellar', goal: 68, reward: 4, hazards: ['wave', 'tornado', 'fire'], rate: 1.25,
+        { world: 1, name: 'Creaky Cellar', theme: 'cellar', goal: 68, reward: 4, hazards: ['wave', 'tornado', 'fire'], rate: 1.25,
           desc: 'Cold stone walls and a barred window; all three hazards, faster.' },
-        { name: 'Grand Staircase', theme: 'grand', runner: true, goal: 84, reward: 5, hazards: ['wave', 'tornado', 'fire'], rate: 1.5,
+        { world: 1, name: 'Grand Staircase', theme: 'grand', runner: true, goal: 84, reward: 5, hazards: ['wave', 'tornado', 'fire'], rate: 1.5,
           desc: 'Crimson and gold with a chandelier: every hazard at top speed.' },
-        // Boss level: unlocked by rebirthing. A storm made of every hazard throws things at your sky ship.
-        { name: 'Boss: Storm Staircase', theme: 'storm', boss: true, goal: 0, reward: BOSS_REWARD, hazards: ['wave', 'tornado', 'fire'], rate: 1,
-          desc: 'Rebirth bonus! Fly the sky ship and dodge everything the storm boss throws until his storm runs out.' }
+        // World 1 boss: unlocked by rebirthing. Storm made of every hazard throws things at your sky ship.
+        { world: 1, name: 'Boss: Storm Staircase', theme: 'storm', boss: true, goal: 0, reward: BOSS_REWARD, hazards: ['wave', 'tornado', 'fire'], rate: 1,
+          desc: 'Rebirth bonus! Fly the sky ship and dodge everything the storm boss throws until his storm runs out.' },
+        // ----- WORLD 2: Upstairs (unlocked by beating the World 1 boss 3 times) -----
+        { world: 2, up: true, name: 'Upstairs Landing', theme: 'cozy', goal: 30, reward: 3, hazards: ['wave', 'tornado'], rate: 1.25,
+          desc: 'World 2 goes UP the stairs! Hold Up / Space to climb; hazards come faster.' },
+        { world: 2, up: true, name: 'Hallway Heights', theme: 'hallway', goal: 40, reward: 4, hazards: ['wave', 'tornado', 'fire'], rate: 1.4,
+          desc: 'Climb past the doors while waves, tornadoes and fire chase you uphill.' },
+        { world: 2, up: true, name: 'Attic Ascent', theme: 'attic', goal: 52, reward: 5, hazards: ['wave', 'tornado', 'fire'], rate: 1.55,
+          desc: 'Higher and higher into the rafters: every hazard, even faster.' },
+        { world: 2, up: true, name: 'Cellar Climb', theme: 'cellar', goal: 64, reward: 6, hazards: ['wave', 'tornado', 'fire'], rate: 1.75,
+          desc: 'A long climb out of the stone cellar with relentless hazards.' },
+        { world: 2, up: true, name: 'Grand Upturn', theme: 'grand', runner: true, goal: 78, reward: 7, hazards: ['wave', 'tornado', 'fire'], rate: 1.9,
+          desc: 'The crimson runner leads up to the roof: the hardest stair level yet.' },
+        // World 2 boss: needs 5 rebirths + 30 total trophies (and World 2 unlocked).
+        { world: 2, name: 'Boss: Storm Summit', theme: 'storm', boss: true, hardBoss: true, goal: 0, reward: BOSS2_REWARD, hazards: ['wave', 'tornado', 'fire'], rate: 1,
+          desc: 'World 2 boss! Needs 5 rebirths and 30 total trophies. Faster, longer fight for 25 trophies (× multiplier).' }
       ];
-      const BOSS_INDEX = LEVELS.length - 1;   // the boss is the last entry in LEVELS
-      const NORMAL_LEVELS = LEVELS.length - 1; // the stair levels before the boss
+      // The boss is the last entry of each world ("downstairs" boss, then the "upstairs" boss).
+      const WORLD1_BOSS_INDEX = STAIRS_PER_WORLD;
+      const WORLD2_START = STAIRS_PER_WORLD + 1;
+      const WORLD2_BOSS_INDEX = LEVELS.length - 1;
+      const NORMAL_LEVELS = STAIRS_PER_WORLD; // stair levels per world (kept for older checks)
       // Per-hazard timing (frames at 60fps) and warning banner info.
       const HAZARD_BASE = {
         wave:    { interval: 600, warn: 115, label: 'WAVE COMING!',    color: '#4fc3ff', text: '#10324a' },
@@ -270,6 +307,7 @@
         boss:    { title: 'STORMED!',   color: '#9a8cff', msg: 'The storm boss knocked your ship out of the sky! Fly with the arrow keys or drag to dodge.' }
       };
       const DEFAULT_HINT = 'Hold longer = bigger jump. Arrow Left = up, Arrow Down = down. Leave the highlighted stair before a hazard strikes!';
+      const WORLD2_HINT = 'World 2 ↑ Hold Space / Arrow Up / Arrow Left / tap to climb UP! Arrow Down = go back down. Dodge faster hazards!';
       const BOSS_HINT = 'Arrow keys / WASD or drag to fly the ship. Dodge everything the boss throws until the STORM POWER bar runs out!';
 
       // Upgrades shop: bought with trophies earned by winning runs.
@@ -302,9 +340,11 @@
       let shake = 0;
       let startStepIndex = 0;
       let levelIndex = 0;            // selected level (index into LEVELS)
-      let levelsUnlocked = 1;        // how many levels are unlocked (first N)
+      let worldUnlocked = [1, 1];    // unlocked stair levels per world (1..STAIRS_PER_WORLD)
       let goalSteps = LEVELS[0].goal; // stairs to climb in the current level
       let goalIndex = goalSteps;
+      let goalDir = 1;               // +1 = goal is DOWN the stairs (World 1), -1 = goal is UP the stairs (World 2)
+      let levelMenuWorld = 1;        // which world tab is showing in the level menu
       let runStart = 0;              // performance.now() when the current run began
       let runTime = 0;               // seconds elapsed in the current run
       let leaderboard = [];          // sorted best times (seconds), max LB_SIZE entries
@@ -319,6 +359,7 @@
       let hazardTimers = { wave: Infinity, tornado: Infinity, fire: Infinity }; // frames until each hazard spawns
       let rebirths = 0;              // number of rebirths (each doubles trophy rewards and keeps the boss unlocked)
       let lifetimeTrophies = 0;      // total trophies earned across all time (the rebirth meter; never spent)
+      let bossWins = 0;              // times the World 1 boss has been beaten (3 opens World 2: Upstairs)
       let bossActive = false;        // boss level (sky ship) in progress
       let pointerActive = false;     // pointer held on the canvas (steers the boss-level ship)
       const pointer = { x: 0, y: 0 };
@@ -350,7 +391,8 @@
         hop: null,           // active arch/flip hop state
         landTimer: 0,        // frames since landing (landing face)
         blink: 0,
-        maxStepIndex: 0      // highest stair index the slinky has reached
+        maxStepIndex: 0,     // highest stair index the slinky has reached (World 1 progress)
+        minStepIndex: 0      // lowest stair index the slinky has reached (World 2 / uphill progress)
       };
 
       const rand = (a, b) => Math.random() * (b - a) + a;
@@ -462,12 +504,25 @@
       }
 
       function placeSlinkyOnStart() {
-        const s = steps[2];
+        // World 1 (downstairs): start near the top of the pool and walk down (index +1).
+        // World 2 (upstairs): start near the bottom and climb up (index -1) towards a goal above.
+        const s = goalDir === -1 ? steps[STEP_COUNT - 3] : steps[2];
         const bx = s.x + s.w * 0.5;
         standSlinkyAt(bx, stepSurfaceAt(bx));
         slinky.maxStepIndex = s.index;
+        slinky.minStepIndex = s.index;
         startStepIndex = s.index;
-        goalIndex = startStepIndex + goalSteps;
+        goalIndex = startStepIndex + goalDir * goalSteps;
+      }
+
+      // Slide the whole world so the slinky starts right at the camera focus point.
+      function centerCameraOnSlinky() {
+        const dx = slinky.x - CAM_TARGET_X;
+        const dy = (slinky.y - SLINKY_H / 2) - CAM_TARGET_Y;
+        for (const s of steps) { s.x -= dx; s.y -= dy; }
+        for (const st of stars) { st.x -= dx; st.y -= dy; }
+        slinky.x -= dx; slinky.y -= dy;
+        updateSlinkyNodes();
       }
 
       // Continuous stair surface height at x (fills gaps between steps).
@@ -567,16 +622,19 @@
           const raw = JSON.parse(localStorage.getItem(REBIRTH_KEY) || '{}') || {};
           const r = parseInt(raw.rebirths, 10);
           const lt = parseInt(raw.lifetime, 10);
+          const bw = parseInt(raw.bossWins, 10);
           rebirths = (isFinite(r) && r > 0) ? Math.min(r, 12) : 0;
           lifetimeTrophies = (isFinite(lt) && lt > 0) ? lt : 0;
+          bossWins = (isFinite(bw) && bw > 0) ? Math.min(bw, 999) : 0;
         } catch (e) {
           rebirths = 0;
           lifetimeTrophies = 0;
+          bossWins = 0;
         }
       }
 
       function saveRebirth() {
-        try { localStorage.setItem(REBIRTH_KEY, JSON.stringify({ rebirths, lifetime: lifetimeTrophies })); } catch (e) { /* storage unavailable */ }
+        try { localStorage.setItem(REBIRTH_KEY, JSON.stringify({ rebirths, lifetime: lifetimeTrophies, bossWins })); } catch (e) { /* storage unavailable */ }
       }
 
       // Each rebirth doubles the trophies every level pays out (×1, ×2, ×4, ×8...).
@@ -585,54 +643,106 @@
       function rebirthNeed() { return 10 * (rebirths + 1); }
       // Trophies a level actually pays out right now (base reward × rebirth multiplier).
       function rewardFor(i) { return (LEVELS[i] ? LEVELS[i].reward : 0) * trophyMultiplier(); }
+      // World 1 boss: 1 rebirth. World 2 (Upstairs): beat the World 1 boss 3 times; its boss
+      // then needs 5 rebirths and 30 trophies earned in total.
       function bossUnlocked() { return rebirths >= 1; }
+      function world2Unlocked() { return bossWins >= WORLD2_BOSS_WINS; }
+      function world2BossUnlocked() { return world2Unlocked() && rebirths >= WORLD2_BOSS_REBIRTHS && lifetimeTrophies >= WORLD2_BOSS_TROPHIES; }
+      // Position of a stair level inside its world (0..STAIRS_PER_WORLD-1), or -1 for a boss.
+      function levelPos(i) {
+        const L = LEVELS[i];
+        if (!L || L.boss) return -1;
+        return i - (L.world === 2 ? WORLD2_START : 0);
+      }
+      // Absolute index of the stair level at `pos` in a world.
+      function levelIndexInWorld(worldNum, pos) { return (worldNum === 2 ? WORLD2_START : 0) + pos; }
       function levelLocked(i) {
         const L = LEVELS[i];
         if (!L) return true;
-        return L.boss ? !bossUnlocked() : i >= levelsUnlocked;
+        if (L.world === 2 && !world2Unlocked()) return true;
+        if (L.boss) return L.world === 2 ? !world2BossUnlocked() : !bossUnlocked();
+        const pos = levelPos(i);
+        return pos >= worldUnlocked[L.world - 1];
+      }
+      // Short reason a level is locked (for the menu button).
+      function lockReason(i) {
+        const L = LEVELS[i];
+        if (!L) return 'LOCKED';
+        if (L.world === 2 && !world2Unlocked()) return 'BEAT BOSS ' + WORLD2_BOSS_WINS + '×';
+        if (L.boss && L.world === 2) {
+          if (rebirths < WORLD2_BOSS_REBIRTHS) return 'NEED ' + WORLD2_BOSS_REBIRTHS + ' REBIRTHS';
+          if (lifetimeTrophies < WORLD2_BOSS_TROPHIES) return 'NEED ' + WORLD2_BOSS_TROPHIES + ' TOTAL';
+          return 'LOCKED';
+        }
+        if (L.boss) return 'NEED REBIRTH';
+        return 'LOCKED';
       }
 
       function loadLevelProgress() {
         try {
           const raw = JSON.parse(localStorage.getItem(LEVEL_KEY) || '{}') || {};
-          const unlocked = parseInt(raw.unlocked, 10);
-          const selected = parseInt(raw.selected, 10);
-          levelsUnlocked = (isFinite(unlocked) && unlocked > 0) ? Math.min(unlocked, NORMAL_LEVELS) : 1;
-          levelIndex = (isFinite(selected) && selected >= 0) ? Math.min(selected, LEVELS.length - 1) : 0;
+          const sel = parseInt(raw.selected, 10);
+          if (Array.isArray(raw.unlocked)) {
+            worldUnlocked = [
+              clamp(parseInt(raw.unlocked[0], 10) || 1, 1, STAIRS_PER_WORLD),
+              clamp(parseInt(raw.unlocked[1], 10) || 1, 1, STAIRS_PER_WORLD)
+            ];
+          } else {
+            // legacy save: a single number for World 1
+            const u = parseInt(raw.unlocked, 10);
+            worldUnlocked = [(isFinite(u) && u > 0) ? Math.min(u, STAIRS_PER_WORLD) : 1, 1];
+          }
+          levelIndex = (isFinite(sel) && sel >= 0) ? Math.min(sel, LEVELS.length - 1) : 0;
           if (levelLocked(levelIndex)) levelIndex = 0;
         } catch (e) {
-          levelsUnlocked = 1;
+          worldUnlocked = [1, 1];
           levelIndex = 0;
         }
       }
 
       function saveLevelProgress() {
-        try { localStorage.setItem(LEVEL_KEY, JSON.stringify({ unlocked: levelsUnlocked, selected: levelIndex })); } catch (e) { /* storage unavailable */ }
+        try { localStorage.setItem(LEVEL_KEY, JSON.stringify({ unlocked: [worldUnlocked[0], worldUnlocked[1]], selected: levelIndex })); } catch (e) { /* storage unavailable */ }
       }
 
       function currentLevel() { return LEVELS[levelIndex] || LEVELS[0]; }
 
       function renderLevelMenu() {
         const mult = trophyMultiplier();
+        const w = levelMenuWorld;
+        // world tabs
+        worldTab1.classList.toggle('current', w === 1);
+        worldTab2.classList.toggle('current', w === 2);
+        worldTab2.classList.toggle('locked', !world2Unlocked());
+        worldTab2.textContent = 'World 2 · Upstairs ' + (world2Unlocked() ? '🌙' : '🔒');
         let html = '';
-        for (let i = 0; i < LEVELS.length; i++) {
+        if (w === 2 && !world2Unlocked()) {
+          html += '<div class="lv-note">🔒 Beat the World 1 boss ' + WORLD2_BOSS_WINS + ' times to open World 2 (beaten ' + Math.min(bossWins, WORLD2_BOSS_WINS) + '/' + WORLD2_BOSS_WINS + '). World 2 climbs UP the stairs with faster hazards!</div>';
+        }
+        const first = w === 2 ? WORLD2_START : 0;
+        const count = STAIRS_PER_WORLD + 1; // stair levels + that world's boss
+        for (let k = 0; k < count; k++) {
+          const i = first + k;
           const L = LEVELS[i];
           const locked = levelLocked(i);
           const isCurrent = i === levelIndex;
           const haz = L.hazards.map(t => HAZARD_ICON[t]).join(' ');
           const hazNames = L.hazards.join(', ');
           const reward = rewardFor(i);
-          const meta = L.boss
-            ? 'BOSS · 🏆 ' + reward + ' trophies · ' + haz
-            : L.goal + ' stairs · 🏆 ' + reward + (reward === 1 ? ' trophy' : ' trophies') + (mult > 1 ? ' (×' + mult + ')' : '') + ' · ' + haz;
-          const lockLabel = L.boss ? 'NEED REBIRTH' : 'LOCKED';
+          let meta;
+          if (L.boss) {
+            meta = 'BOSS · 🏆 ' + reward + ' trophies · ' + haz + (L.world === 1 ? ' · beaten ' + Math.min(bossWins, 99) + '/' + WORLD2_BOSS_WINS + ' for World 2' : '');
+          } else {
+            meta = (L.up ? '↑ ' : '') + L.goal + ' stairs · 🏆 ' + reward + (reward === 1 ? ' trophy' : ' trophies') +
+              (mult > 1 ? ' (×' + mult + ')' : '') + ' · ' + haz;
+          }
+          const numLabel = L.boss ? '<small>BOSS</small>👹' : '<small>LEVEL</small>' + (levelPos(i) + 1);
           html += '<div class="lv-item' + (isCurrent ? ' current' : '') + (locked ? ' locked' : '') + '">' +
-            '<div class="lv-num">' + (L.boss ? '<small>BOSS</small>👹' : '<small>LEVEL</small>' + (i + 1)) + '</div>' +
+            '<div class="lv-num">' + numLabel + '</div>' +
             '<div class="lv-info"><div class="lv-name">' + (locked ? '🔒 ' : '') + L.name + '</div>' +
             '<div class="lv-meta" title="' + hazNames + '">' + meta + '</div>' +
             (isCurrent ? '<div class="lv-desc">' + L.desc + '</div>' : '') + '</div>' +
             (locked
-              ? '<button type="button" class="lv-go" disabled>' + lockLabel + '</button>'
+              ? '<button type="button" class="lv-go" disabled>' + lockReason(i) + '</button>'
               : '<button type="button" class="lv-go" data-level="' + i + '">PLAY ▶</button>') +
             '</div>';
         }
@@ -667,8 +777,9 @@
         // Rebirth resets everything you own: trophies, upgrades and level progress.
         trophies = 0;
         upgrades = { shield: 0, spring: 0, quick: 0 };
-        levelsUnlocked = 1;
+        worldUnlocked = [1, 1];
         levelIndex = 0;
+        levelMenuWorld = 1;
         saveTrophies();
         saveUpgrades();
         saveLevelProgress();
@@ -683,6 +794,7 @@
       function startLevel(i) {
         if (i < 0 || i >= LEVELS.length || levelLocked(i)) return;
         levelIndex = i;
+        levelMenuWorld = LEVELS[i].world;
         saveLevelProgress();
         if (levelsOpen) { levelsOpen = false; levelsEl.style.display = 'none'; }
         resetGame();
@@ -695,6 +807,7 @@
         // cancel any charge in progress so closing the menu never launches a jump
         slinky.compressing = false;
         slinky.compression = 0;
+        levelMenuWorld = currentLevel().world; // open on the tab of the level you're on
         renderLevelMenu();
         levelsEl.style.display = 'flex';
       }
@@ -826,8 +939,12 @@
         if (bossActive) {
           const left = Math.max(0, Math.ceil((1 - boss.t / boss.duration) * 100));
           scorePill.textContent = '👹 Boss · Storm ' + left + '%';
+        } else if (currentLevel().boss) {
+          scorePill.textContent = '👹 Boss';
         } else {
-          scorePill.textContent = 'Lv ' + (levelIndex + 1) + ' · ' + Math.min(score, goalSteps) + ' / ' + goalSteps;
+          const L = currentLevel();
+          scorePill.textContent = (L.world === 2 ? 'W2 ↑ Lv ' : 'Lv ') + (levelPos(levelIndex) + 1) + ' · ' +
+            Math.min(score, goalSteps) + ' / ' + goalSteps;
         }
         timePill.textContent = 'Time: ' + fmtTime(runTime);
         bestPill.textContent = 'Best: ' + (leaderboard.length ? fmtTime(leaderboard[0]) : '--');
@@ -840,11 +957,12 @@
         overlay.style.display = 'flex';
         titleEl.textContent = 'SLINKY STAIRS';
         titleEl.style.color = '#ff5a7a';
+        const wName = L.world === 2 ? 'World 2 ↑ ' : '';
         if (L.boss) {
-          line1.textContent = 'Boss: ' + L.name.replace('Boss: ', '') + ' — fly the sky ship and outlast the storm for 🏆 ' + rewardFor(levelIndex) + ' trophies!';
+          line1.textContent = wName + 'Boss: ' + L.name.replace('Boss: ', '') + ' — fly the sky ship and outlast the storm for 🏆 ' + rewardFor(levelIndex) + ' trophies!';
         } else {
-          line1.textContent = 'Level ' + (levelIndex + 1) + ': ' + L.name + ' — ' + L.goal +
-            ' wooden stairs, 🏆 ' + rewardFor(levelIndex) + (rewardFor(levelIndex) === 1 ? ' trophy' : ' trophies') + ' to win.';
+          line1.textContent = wName + 'Level ' + (levelPos(levelIndex) + 1) + ': ' + L.name + ' — ' + (L.up ? 'climb ' + L.goal + ' stairs UP' : L.goal + ' wooden stairs') +
+            ', 🏆 ' + rewardFor(levelIndex) + (rewardFor(levelIndex) === 1 ? ' trophy' : ' trophies') + ' to win.';
         }
         line2.style.display = '';
         cardScore.textContent = '';
@@ -892,33 +1010,50 @@
         // also counts towards the lifetime total that fuels the next rebirth.
         const mult = trophyMultiplier();
         const reward = rewardFor(levelIndex);
+        const wi = L.world - 1;            // 0 = World 1, 1 = World 2
+        const pos = levelPos(levelIndex);  // position among the stair levels (0..4), or -1 for a boss
         trophies += reward;
         lifetimeTrophies += reward;
         saveTrophies();
-        saveRebirth();
-        // Stair levels unlock the next stair level; the boss has no "next".
-        const hasNext = !L.boss && levelIndex + 1 < NORMAL_LEVELS;
+        // Stair levels unlock the next stair level inside the same world; the boss has no "next".
+        const hasNext = !L.boss && pos + 1 < STAIRS_PER_WORLD;
         let justUnlocked = false;
         if (!L.boss) {
-          justUnlocked = hasNext && levelsUnlocked < levelIndex + 2;
-          if (levelsUnlocked < levelIndex + 2) levelsUnlocked = Math.min(NORMAL_LEVELS, levelIndex + 2);
+          justUnlocked = hasNext && worldUnlocked[wi] < pos + 2;
+          if (worldUnlocked[wi] < pos + 2) worldUnlocked[wi] = Math.min(STAIRS_PER_WORLD, pos + 2);
         }
+        // Beating the World 1 boss counts towards unlocking World 2 (Upstairs).
+        const w1Boss = L.boss && L.world === 1;
+        let world2JustUnlocked = false;
+        if (w1Boss) {
+          const wasUnlocked = world2Unlocked();
+          bossWins++;
+          if (!wasUnlocked && world2Unlocked()) world2JustUnlocked = true;
+        }
+        saveRebirth();
         saveLevelProgress();
         updateUI();
         bouncePill();
         overlay.style.display = 'flex';
-        titleEl.textContent = L.boss ? 'BOSS DEFEATED!' : 'LEVEL ' + (levelIndex + 1) + ' CLEAR!';
+        titleEl.textContent = L.boss
+          ? (L.world === 2 ? 'WORLD 2 CLEARED!' : 'BOSS DEFEATED!')
+          : (L.world === 2 ? 'UPSTAIRS LEVEL ' + (pos + 1) + ' CLEAR!' : 'LEVEL ' + (pos + 1) + ' CLEAR!');
         titleEl.style.color = L.boss ? '#9a8cff' : '#f0a400';
         const bonus = mult > 1 ? ' (×' + mult + ' rebirth bonus)' : '';
+        const tWord = reward === 1 ? ' trophy' : ' trophies';
         let msg;
         if (L.boss) {
-          msg = (isNewBest ? 'Record time! ' : '') + 'You out-flew the storm boss! +' + reward +
-            (reward === 1 ? ' trophy' : ' trophies') + ' earned' + bonus + '.';
+          msg = (isNewBest ? 'Record time! ' : '') + 'You out-flew the storm boss! +' + reward + tWord + ' earned' + bonus + '.';
+          if (w1Boss) {
+            if (world2JustUnlocked) msg += ' NEW WORLD UNLOCKED: World 2 · Upstairs!';
+            else if (!world2Unlocked()) msg += ' Boss beaten ' + bossWins + '/' + WORLD2_BOSS_WINS + ' — beat it ' + (WORLD2_BOSS_WINS - bossWins) + ' more time' + (WORLD2_BOSS_WINS - bossWins === 1 ? '' : 's') + ' to open World 2!';
+          } else {
+            msg += ' You conquered the Storm Summit! World 1 boss wins: ' + bossWins + '.';
+          }
         } else {
-          msg = (isNewBest ? 'Record time! ' : 'Level cleared! ') + '+' + reward +
-            (reward === 1 ? ' trophy' : ' trophies') + ' earned' + bonus + '.';
-          if (justUnlocked) msg += ' Level ' + (levelIndex + 2) + ' unlocked!';
-          else if (!hasNext) msg += ' You beat every level!';
+          msg = (isNewBest ? 'Record time! ' : 'Level cleared! ') + '+' + reward + tWord + ' earned' + bonus + '.';
+          if (justUnlocked) msg += (L.up ? ' Upstairs' : '') + ' Level ' + (pos + 2) + ' unlocked!';
+          else if (!hasNext) msg += L.world === 2 ? ' You beat every Upstairs level!' : ' You beat every level!';
         }
         if (lifetimeTrophies >= rebirthNeed()) msg += ' Rebirth ready in the Levels menu!';
         line1.textContent = msg;
@@ -944,6 +1079,7 @@
       function resetGame() {
         const L = currentLevel();
         goalSteps = L.goal || 0;
+        goalDir = L.up ? -1 : 1; // World 2 goes UP the stairs (goal above), World 1 goes down
         score = 0;
         gameOver = false;
         started = true;
@@ -955,7 +1091,7 @@
         pointerActive = false;
         bossKeys.left = bossKeys.right = bossKeys.up = bossKeys.down = false;
         shieldLeft = upgrades.shield || 0; // Wave Shield gives one saved hit per run
-        hint.textContent = L.boss ? BOSS_HINT : DEFAULT_HINT;
+        hint.textContent = L.boss ? BOSS_HINT : (L.up ? WORLD2_HINT : DEFAULT_HINT);
         if (L.boss) {
           slinky.mode = 'idle';
           hazards = [];
@@ -968,8 +1104,9 @@
         }
         makeSteps();
         placeSlinkyOnStart();
-        slinky.dir = 1;
-        score = Math.max(0, slinky.maxStepIndex - startStepIndex); // progress = actual stairs descended
+        centerCameraOnSlinky();
+        slinky.dir = goalDir; // world 1: charge down the stairs; world 2: charge up the stairs
+        score = 0;            // progress = stairs covered towards the goal
         resetHazards();
         seedStars();
         updateUI();
@@ -1075,13 +1212,22 @@
         spawnPoof(slinky.x + 13, slinky.y - 2, '#ffffff', 4);
         shake = Math.max(shake, 1.4 + 2.4 * hp.power);
 
-        let stepIndex = slinky.maxStepIndex;
-        if (hp.targetIndex > stepIndex) stepIndex = hp.targetIndex;
-        if (stepIndex > slinky.maxStepIndex) {
-          slinky.maxStepIndex = stepIndex;
-          score = Math.max(0, slinky.maxStepIndex - startStepIndex);
-          updateUI();
-          if (score >= goalSteps) { showWin(); return; }
+        if (goalDir === 1) {
+          // World 1: progress = highest stair index reached going down.
+          if (hp.targetIndex > slinky.maxStepIndex) {
+            slinky.maxStepIndex = hp.targetIndex;
+            score = Math.max(0, slinky.maxStepIndex - startStepIndex);
+            updateUI();
+            if (score >= goalSteps) { showWin(); return; }
+          }
+        } else {
+          // World 2: progress = lowest stair index reached climbing up.
+          if (hp.targetIndex < slinky.minStepIndex) {
+            slinky.minStepIndex = hp.targetIndex;
+            score = Math.max(0, startStepIndex - slinky.minStepIndex);
+            updateUI();
+            if (score >= goalSteps) { showWin(); return; }
+          }
         }
       }
 
@@ -1103,7 +1249,16 @@
           }
           return;
         }
-        if (e.code === 'ArrowLeft') {
+        if (goalDir === -1) {
+          // World 2 (upstairs): forward = up the stairs (Arrow Up / Arrow Left / Space); back = down.
+          if (e.code === 'ArrowDown' || e.code === 'ArrowRight') {
+            e.preventDefault();
+            if (!e.repeat) press(1); // back down the stairs
+          } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowLeft') {
+            e.preventDefault();
+            if (!e.repeat) press(-1); // up the stairs towards the goal
+          }
+        } else if (e.code === 'ArrowLeft') {
           e.preventDefault();
           if (!e.repeat) press(-1); // up the stairs (back)
         } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowRight' || e.code === 'ArrowDown') {
@@ -1130,7 +1285,7 @@
       canvas.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         if (bossActive) { pointerActive = true; updatePointer(e); } // drag to steer the ship
-        press(1);
+        press(goalDir); // tap = forward: down the stairs in World 1, up the stairs in World 2
       });
       window.addEventListener('pointermove', (e) => { if (pointerActive) updatePointer(e); });
       window.addEventListener('pointerup', (e) => { e.preventDefault(); pointerActive = false; release(); });
@@ -1176,7 +1331,7 @@
       nextBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (levelIndex + 1 < NORMAL_LEVELS) startLevel(levelIndex + 1);
+        if (levelIndex + 1 < LEVELS.length) startLevel(levelIndex + 1);
       });
       nextBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
       levelsBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openLevels(); });
@@ -1186,6 +1341,10 @@
       levelsClose.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeLevels(); });
       levelsClose.addEventListener('pointerdown', (e) => e.stopPropagation());
       levelsCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+      worldTab1.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); levelMenuWorld = 1; renderLevelMenu(); });
+      worldTab1.addEventListener('pointerdown', (e) => e.stopPropagation());
+      worldTab2.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); levelMenuWorld = 2; renderLevelMenu(); });
+      worldTab2.addEventListener('pointerdown', (e) => e.stopPropagation());
       levelsEl.addEventListener('click', (e) => { if (e.target === levelsEl) closeLevels(); }); // click the dim backdrop to close
       levelsList.addEventListener('click', (e) => {
         const b = e.target.closest ? e.target.closest('button[data-level]') : null;
@@ -1340,11 +1499,13 @@
 
       // ---------- Boss level: the storm boss vs. your sky ship ----------
       function startBoss() {
+        const hard = !!currentLevel().hardBoss; // World 2 boss: longer fight, more and faster throws
         bossActive = true;
         boss.t = 0;
-        boss.duration = BOSS_TIME;
+        boss.hard = hard;
+        boss.duration = hard ? BOSS2_TIME : BOSS_TIME;
         boss.volley = 0;
-        boss.throwTimer = 110;
+        boss.throwTimer = hard ? 80 : 110;
         boss.flash = 0;
         boss.phase = 0;
         boss.x = 730;
@@ -1363,7 +1524,7 @@
       function throwBossProjectile(type, spread) {
         const sx = boss.x - 52, sy = boss.y + 40; // mouth / hand area
         const ang = Math.atan2(ship.y - sy, ship.x - sx) + (spread || 0);
-        const speed = (type === 'fire' ? 5.0 : type === 'tornado' ? 3.4 : 4.5) + Math.min(1.2, rebirths * 0.2);
+        const speed = (type === 'fire' ? 5.0 : type === 'tornado' ? 3.4 : 4.5) + Math.min(1.2, rebirths * 0.2) + (boss.hard ? 0.6 : 0);
         boss.projectiles.push({
           type: type,
           x: sx, y: sy,
@@ -1414,6 +1575,7 @@
           const types = ['water', 'fire', 'tornado'];
           const type = types[boss.volley % 3];
           let count = 1 + Math.min(2, Math.max(0, rebirths - 1)); // higher rebirths = more per volley
+          if (boss.hard) count++; // World 2 boss throws one extra per volley
           if (prog > 0.55) count++;
           for (let i = 0; i < count; i++) {
             const spread = count > 1 ? (i - (count - 1) / 2) * 0.17 : 0;
@@ -1421,7 +1583,7 @@
           }
           boss.volley++;
           boss.flash = 12;
-          boss.throwTimer = Math.max(30, Math.round(62 - prog * 26 - Math.min(14, rebirths * 3)));
+          boss.throwTimer = Math.max(boss.hard ? 26 : 30, Math.round((boss.hard ? 52 : 62) - prog * 26 - Math.min(14, rebirths * 3)));
         }
 
         // --- Projectiles fly, leave the screen, or hit the ship ---
@@ -1476,10 +1638,11 @@
         }
 
         for (const s of steps) {
-          // Off-screen on the left -> move to the front (downward/rightward travel).
+          // Off-screen on the left -> move to the front (next index, further down the stairs).
           if (s.x + s.w < -120) {
-            // Don't recycle the goal step; keep the end visible once reached.
-            if (s.index >= goalIndex) continue;
+            // World 1 (goal downstairs): once the goal step is the front, keep it; never build past it.
+            // World 2 (goal upstairs): going down is walking away from the goal, so recycle freely.
+            if (goalDir === 1 && s.index >= goalIndex) continue;
             const nextIndex = rightmost.index + 1;
             s.x = rightmost.x + STEP_W;
             s.y = rightmost.y + STEP_H;
@@ -1487,20 +1650,28 @@
             s.knot = Math.random() < 0.4;
             s.index = nextIndex;
             rightmost = s;
-            if (nextIndex < goalIndex - 1 && Math.random() < 0.55) {
+            if (goalDir === 1 && nextIndex < goalIndex - 1 && Math.random() < 0.55) {
               stars.push({ x: s.x + s.w / 2, y: s.y - 30, bob: rand(0, Math.PI * 2), got: false });
             }
           }
-          // Off-screen on the right -> move to the back (upward/leftward travel).
+          // Off-screen on the right -> move to the back (previous index, further up the stairs).
           if (s.x > W + 120) {
             const prevIndex = leftmost.index - 1;
-            if (prevIndex < 0) continue; // don't go below stair 0
+            if (goalDir === -1) {
+              // World 2: the goal is the highest step, so never build above it and keep the goal step.
+              if (prevIndex < goalIndex) continue;
+            } else if (prevIndex < 0) {
+              continue; // World 1: don't go below stair 0 when heading back up
+            }
             s.x = leftmost.x - STEP_W;
             s.y = leftmost.y - STEP_H;
             s.wood = ((prevIndex % 3) + 3) % 3;
             s.knot = Math.random() < 0.4;
             s.index = prevIndex;
             leftmost = s;
+            if (goalDir === -1 && prevIndex > goalIndex && Math.random() < 0.55) {
+              stars.push({ x: s.x + s.w / 2, y: s.y - 30, bob: rand(0, Math.PI * 2), got: false });
+            }
           }
         }
 
@@ -1575,13 +1746,19 @@
         const errY = c.y - CAM_TARGET_Y;
         let worldX = clamp(errX * 0.10, -3, 10);
         let worldY = clamp(errY * 0.10, -6, 8);
-        // Keep a gentle downhill drift when on target, but ease off if behind.
-        if (errX > -40) worldX = Math.max(worldX, 0.5);
-        if (worldX > 0) worldY = Math.max(worldY, worldX * 0.12);
+        if (goalDir === 1) {
+          // World 1 (downstairs): keep a gentle downhill drift when on target, but ease off if behind.
+          if (errX > -40) worldX = Math.max(worldX, 0.5);
+          if (worldX > 0) worldY = Math.max(worldY, worldX * 0.12);
+        } else {
+          // World 2 (upstairs): drift gently up-left when on target.
+          if (errX < 40) worldX = Math.min(worldX, -0.5);
+          if (worldX < 0) worldY = Math.min(worldY, worldX * 0.12);
+        }
         // Chase a little harder mid-hop so the arch stays on screen.
         if (slinky.mode === 'hop') {
-          worldX = clamp(errX * 0.16, -4, 12);
-          worldY = clamp(errY * 0.13, -8, 10);
+          worldX = clamp(errX * 0.16, -12, 12);
+          worldY = clamp(errY * 0.13, -10, 10);
         }
 
         for (const s of steps) { s.x -= worldX; s.y -= worldY; }
@@ -3243,6 +3420,22 @@
         ctx.restore();
       }
 
+      // World 2 (Upstairs) happens at night: a dusk tint over the room and stairs.
+      function drawDuskTint() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, 'rgba(28,22,84,0.38)');
+        g.addColorStop(1, 'rgba(10,8,38,0.55)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        // faint moonlit sparkles
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        for (let i = 0; i < 18; i++) {
+          const sx = ((i * 173 + 40) % W), sy = ((i * 97 + 30) % 330);
+          const tw = 1.2 + 0.9 * Math.sin(performance.now() * 0.002 + i * 1.7);
+          ctx.beginPath(); ctx.arc(sx, sy, tw, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
       function render() {
         ctx.save();
         if (shake > 0) {
@@ -3261,6 +3454,7 @@
           return;
         }
         drawBackdrop();
+        if (currentLevel().world === 2) drawDuskTint();
         drawSteps();
         drawHazards();
         drawStars();
@@ -3282,9 +3476,11 @@
       loadRebirth();
       loadLevelProgress();
       goalSteps = currentLevel().goal || 0;
+      goalDir = currentLevel().up ? -1 : 1;
       resetHazards();
       makeSteps();
       placeSlinkyOnStart();
+      centerCameraOnSlinky();
       seedStars();
       updateUI();
       showStart();
