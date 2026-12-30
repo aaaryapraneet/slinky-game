@@ -45,13 +45,16 @@
     .world-tab.locked { background: #e4e0d8; color: #8f8674; }
     .world-tab.current.locked { background: #d9d4c8; color: #5f584b; }
     .lv-note { text-align: center; background: #efe7d3; border: 2px dashed #b9ad95; border-radius: 12px; padding: 8px 10px; margin-top: 4px; font-size: 12px; font-weight: 800; color: #5c5344; line-height: 1.35; }
-    #rebirthPanel { margin-top: 7px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: #2b2545; border: 2px solid #2b2b2b; border-radius: 14px; padding: 6px 8px 6px 12px; }
+    #rebirthPanel { margin-top: 7px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; background: #2b2545; border: 2px solid #2b2b2b; border-radius: 14px; padding: 6px 8px 8px 12px; }
     #rebirthInfo { font-size: 12px; font-weight: 800; line-height: 1.3; color: #ffeaa0; }
     #rebirthInfo small { display: block; color: #cfd3ff; font-size: 11px; font-weight: 700; }
-    #rebirthBtn { flex: none; font-family: inherit; font-weight: 900; font-size: 13px; padding: 7px 10px; border-radius: 11px; border: 2.5px solid #2b2b2b; background: linear-gradient(#ffd36b, #ff9f43); color: #3a1c00; cursor: pointer; box-shadow: 0 3px 0 #2b2b2b; white-space: nowrap; }
-    #rebirthBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b2b2b; }
-    #rebirthBtn:disabled { cursor: default; background: #6c6a8a; color: #cfcbe6; border-color: #1e1b33; box-shadow: 0 3px 0 #1e1b33; }
-    #rebirthBtn.armed { background: linear-gradient(#ff8a8a, #ff4d4d); color: #fff; }
+    #rebirthBtns { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+    #rebirthBtn, #rebirthMaxBtn { flex: none; font-family: inherit; font-weight: 900; font-size: 13px; padding: 7px 10px; border-radius: 11px; border: 2.5px solid #2b2b2b; cursor: pointer; box-shadow: 0 3px 0 #2b2b2b; white-space: nowrap; }
+    #rebirthBtn { background: linear-gradient(#ffd36b, #ff9f43); color: #3a1c00; }
+    #rebirthMaxBtn { background: linear-gradient(#b3a0ff, #745bff); color: #fff; }
+    #rebirthBtn:active, #rebirthMaxBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b2b2b; }
+    #rebirthBtn:disabled, #rebirthMaxBtn:disabled { cursor: default; background: #6c6a8a; color: #cfcbe6; border-color: #1e1b33; box-shadow: 0 3px 0 #1e1b33; }
+    #rebirthBtn.armed, #rebirthMaxBtn.armed { background: linear-gradient(#ff8a8a, #ff4d4d); color: #fff; }
     .up-item { display: flex; align-items: center; gap: 8px; text-align: left; background: #fff; border: 2px solid #e2d6b8; border-radius: 14px; padding: 5px 8px; margin-top: 5px; }
     .up-item.owned { background: #eafbe4; border-color: #9bd48a; }
     .up-ico { font-size: 22px; width: 30px; text-align: center; flex: none; }
@@ -161,7 +164,10 @@
         <div id="levelsList"></div>
         <div id="rebirthPanel">
           <div id="rebirthInfo"></div>
-          <button id="rebirthBtn" type="button">REBIRTH</button>
+          <div id="rebirthBtns">
+            <button id="rebirthBtn" type="button">REBIRTH</button>
+            <button id="rebirthMaxBtn" type="button">MAX REBIRTH</button>
+          </div>
         </div>
         <button id="levelsClose" type="button">BACK</button>
       </div>
@@ -201,6 +207,7 @@
       const worldTab2 = document.getElementById('worldTab2');
       const rebirthInfo = document.getElementById('rebirthInfo');
       const rebirthBtn = document.getElementById('rebirthBtn');
+      const rebirthMaxBtn = document.getElementById('rebirthMaxBtn');
       const nextBtn = document.getElementById('nextBtn');
       const toastEl = document.getElementById('toast');
       const leaderboardEl = document.getElementById('leaderboard');
@@ -621,11 +628,20 @@
         return 'WORLD ' + L.world + ' · ' + (L.boss ? 'BOSS' : 'LEVEL ' + (levelPos(i) + 1)) + ' · PERSONAL BEST TIMES';
       }
 
-      // The spendable trophy count is per session: it always resets to 0 whenever the
-      // game is loaded. (The all-time total in lifetimeTrophies, rebirths, upgrades,
-      // levels and per-level leaderboards still persist between loads.)
-      function loadTrophies() { return 0; }
-      function saveTrophies() { /* session only: the trophy count resets on every load */ }
+      // The spendable trophy count is saved between loads, just like upgrades, levels
+      // and the leaderboards (it only resets when you rebirth).
+      function loadTrophies() {
+        try {
+          const n = parseInt(localStorage.getItem(TROPHY_KEY), 10);
+          return (isFinite(n) && n > 0) ? n : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function saveTrophies() {
+        try { localStorage.setItem(TROPHY_KEY, String(trophies)); } catch (e) { /* storage unavailable */ }
+      }
 
       // ---------- Rebirth + level progress + level menu ----------
       function loadRebirth() {
@@ -768,29 +784,39 @@
       }
 
       // Rebirth panel at the bottom of the level menu
-      let rebirthArmed = false;
+      let rebirthArmed = null; // null | 'one' | 'max' (which button is waiting for its confirm tap)
       let rebirthArmTimer = null;
+      // How many rebirths you could do right now with the trophies you have earned in total.
+      // (Rebirth N needs 10 x N total trophies, so floor(total / 10) is the max rebirth count.)
+      function maxRebirthCount() {
+        return Math.max(0, Math.floor(lifetimeTrophies / 10) - rebirths);
+      }
       function renderRebirthPanel() {
         const need = rebirthNeed(), mult = trophyMultiplier();
         const can = lifetimeTrophies >= need;
+        const maxK = maxRebirthCount();
         clearTimeout(rebirthArmTimer);
-        rebirthArmed = false;
+        rebirthArmed = null;
         rebirthBtn.classList.remove('armed');
+        rebirthMaxBtn.classList.remove('armed');
         rebirthInfo.innerHTML = 'Rebirths: ' + rebirths + ' · trophy rewards ×' + mult +
           '<small>Total trophies earned: ' + lifetimeTrophies + ' / ' + need +
-          (can ? ' — ready to rebirth!' : ' for the next rebirth') + '</small>';
-        if (can) {
-          rebirthBtn.disabled = false;
-          rebirthBtn.textContent = 'REBIRTH → ×' + (mult + 1) + ' 🌀';
-        } else {
-          rebirthBtn.disabled = true;
-          rebirthBtn.textContent = 'NEED ' + need + ' TOTAL';
-        }
+          (can ? ' — ready to rebirth!' : ' for the next rebirth') +
+          (maxK > 1 ? ' · can rebirth ' + maxK + ' times right now!' : '') + '</small>';
+        rebirthBtn.disabled = !can;
+        rebirthBtn.textContent = can ? 'REBIRTH → ×' + (mult + 1) + ' 🌀' : 'NEED ' + need + ' TOTAL';
+        rebirthMaxBtn.disabled = maxK < 1;
+        rebirthMaxBtn.textContent = maxK >= 1
+          ? 'MAX REBIRTH' + (maxK > 1 ? ' ×' + maxK : '') + ' → ×' + (rebirths + maxK + 1)
+          : 'MAX REBIRTH';
       }
 
-      function doRebirth() {
-        if (lifetimeTrophies < rebirthNeed()) return;
-        rebirths++;
+      // Do one or more rebirths at once (MAX REBIRTH passes how many are possible).
+      function doRebirth(times) {
+        const max = maxRebirthCount();
+        if (max < 1) return;
+        times = Math.min(Math.max(1, times || 1), max);
+        rebirths += times;
         // Rebirth resets everything you own: trophies, upgrades and level progress.
         trophies = 0;
         upgrades = { shield: 0, spring: 0, quick: 0 };
@@ -804,7 +830,29 @@
         updateUI();
         renderLevelMenu();
         bouncePill();
-        showToast('🌀 REBIRTH ' + rebirths + '! Trophies are now ×' + trophyMultiplier() + ' — the Boss level is unlocked!', 3400);
+        showToast(times > 1
+          ? '🌀 MAX REBIRTH ×' + times + '! You are now on ' + rebirths + ' rebirths — trophies are ×' + trophyMultiplier() + '!'
+          : '🌀 REBIRTH ' + rebirths + '! Trophies are now ×' + trophyMultiplier() + ' — the Boss level is unlocked!', 3600);
+      }
+
+      // Two-step confirm shared by the REBIRTH and MAX REBIRTH buttons.
+      function armRebirth(which) {
+        if (rebirthArmed === which) {
+          clearTimeout(rebirthArmTimer);
+          rebirthArmed = null;
+          if (which === 'one') doRebirth(1);
+          else doRebirth(maxRebirthCount()); // MAX REBIRTH: as many as the total trophies allow
+          return;
+        }
+        renderRebirthPanel(); // reset labels / the other button
+        if (which === 'one' && rebirthBtn.disabled) return;
+        if (which === 'max' && rebirthMaxBtn.disabled) return;
+        rebirthArmed = which;
+        const b = which === 'one' ? rebirthBtn : rebirthMaxBtn;
+        b.classList.add('armed');
+        b.textContent = which === 'one' ? 'TAP AGAIN TO CONFIRM' : 'TAP AGAIN FOR MAX REBIRTH';
+        clearTimeout(rebirthArmTimer);
+        rebirthArmTimer = setTimeout(() => { if (levelsOpen) renderRebirthPanel(); }, 3600);
       }
 
       // Pick a level and start a fresh run on it.
@@ -1311,23 +1359,21 @@
       canvas.addEventListener('pointercancel', () => { pointerActive = false; release(); });
       btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); resetGame(); });
       btn.addEventListener('pointerdown', (e) => e.stopPropagation());
-      // Rebirth button in the level menu (two-step confirm)
+      // Rebirth buttons in the level menu (two-step confirm each)
       rebirthBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (rebirthBtn.disabled) return;
-        if (!rebirthArmed) {
-          rebirthArmed = true;
-          rebirthBtn.classList.add('armed');
-          rebirthBtn.textContent = 'TAP AGAIN TO CONFIRM';
-          clearTimeout(rebirthArmTimer);
-          rebirthArmTimer = setTimeout(() => { renderRebirthPanel(); }, 3200);
-          return;
-        }
-        clearTimeout(rebirthArmTimer);
-        doRebirth();
+        armRebirth('one');
       });
       rebirthBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      rebirthMaxBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (rebirthMaxBtn.disabled) return;
+        armRebirth('max');
+      });
+      rebirthMaxBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 
       // Upgrades shop buttons
       upgradesBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
@@ -3490,9 +3536,8 @@
       }
 
       // Boot
-      try { localStorage.removeItem(TROPHY_KEY); } catch (e) { /* storage unavailable */ } // clear any old saved balance
       leaderboards = loadLeaderboards();
-      trophies = loadTrophies(); // always 0 on load
+      trophies = loadTrophies();
       upgrades = loadUpgrades();
       loadRebirth();
       loadLevelProgress();

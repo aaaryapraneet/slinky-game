@@ -72,7 +72,14 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   4 = ×5, and so on **forever** (one step per rebirth, never exponential), and
   unlocks the **Boss level**. Each further rebirth needs 10 more total trophies
   (10, 20, 30, ...).
-  Rebirths and lifetime trophies are saved in `localStorage`
+  - Next to **REBIRTH** there is a **MAX REBIRTH** button: instead of pressing
+    REBIRTH over and over, it performs the most rebirths your all-time trophy
+    total allows in one go — `floor(total trophies / 10) − current rebirths`
+    (e.g. 30 total trophies from 0 rebirths = 3 rebirths at once → ×4; 75 total
+    from 2 rebirths = 5 at once → ×8). It resets trophies, upgrades and level
+    progress just like a normal rebirth. Both buttons ask you to tap again to
+    confirm.
+  Rebirths, lifetime trophies and boss wins are saved in `localStorage`
   (`slinkyStairs.rebirth.v1`); personal best times are kept.
 - **Boss levels** – both worlds end with a sky-ship fight against a storm boss:
   a storm cloud with fire tufts, an angry face and a spinning tornado belly. You
@@ -110,10 +117,9 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   (The older single shared board `slinkyStairs.leaderboard.v1` is no longer used.)
 - **Trophy counter** – the 🏆 pill in the top bar is your spendable trophy
   balance: each win pays that level's reward and purchases in the shop subtract
-  from it. **The trophy count resets to 0 every time the game is loaded** (the
-  balance is session-only — it is not stored), while your all-time total,
-  rebirths, upgrades, level progress and per-level leaderboards still persist.
-  Losing a run does not add a trophy.
+  from it. It is saved in `localStorage` (`slinkyStairs.trophies.v1`) so it
+  carries across loads (it resets only when you rebirth). Losing a run does not
+  add a trophy.
 - **Upgrades shop** – click **🛠️ Upgrades** (top bar during a run, or the
   Upgrades button on the start / win / game-over card) to open the shop. Spend
   trophies on upgrades; opening the shop pauses a run (the timer pauses too).
@@ -173,7 +179,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v3.4`).
+- **`main`** – the latest stable version (currently `v3.5`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -211,7 +217,8 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 | `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
-| `v3.4` | **10-level upgrades + session trophy count.** Super Spring and Quick Spring now have **10 levels each, costing 2 more trophies per level** (Super Spring 3→21, Quick Spring 2→20), with their effects scaling smoothly to Lv 10 (up to 8 stairs down / 5 up; instant charge and ~4.6× faster hops). The spendable trophy count now **resets to 0 every time the game is loaded** (all-time total, rebirths, upgrades, levels and boards still persist). |
+| `v3.5` | **MAX REBIRTH button + trophies saved again.** A second button beside REBIRTH jumps straight to the highest rebirth count your total trophies allow (tap twice to confirm; the button shows how many rebirths it will do and the multiplier you'll reach). The spendable trophy count is saved between loads again — the v3.4 "reset on load" change was removed. |
+| `v3.4` | **10-level upgrades + session trophy count.** Super Spring and Quick Spring now have **10 levels each, costing 2 more trophies per level** (Super Spring 3→21, Quick Spring 2→20), with their effects scaling smoothly to Lv 10 (up to 8 stairs down / 5 up; instant charge and ~4.6× faster hops). The spendable trophy count was made to reset on every load — **this was reverted in v3.5, so trophies are saved again.** |
 | `v3.3` | **Linear rebirth multiplier.** Trophy rewards now go ×1 → ×2 → ×3 → ×4 → ×5 → ... (+1 per rebirth, forever) instead of doubling (×2, ×4, ×8, ...). Also removed the 12-rebirth load cap so high rebirth counts load exactly as saved. Existing saves keep their rebirth count and simply get the new multiplier. |
 | `v3.2` | **Per-level leaderboards** (each of the 12 levels has its own top-3 board, its own "Best:" pill and a ⏱ best time on its level-menu row) and the **World 2 boss gate is now shown clearly**: the menu row displays "needs 5 rebirths (N/5) + 30 total trophies (M/30)" and the fight stays locked until you have all 5 rebirths (plus 30 total trophies and World 2 open). |
 | `v3.1` | **World 2 · Upstairs + a second boss.** Beat the World 1 boss 3 times to open World 2 (tabs in the Level menu): the same house at dusk, but you climb **up** the stairs (new controls) with faster hazards and bigger rewards. World 2 ends with **Boss: Storm Summit** (unlock: World 2 open + 5 rebirths + 30 total trophies; longer/faster fight, 25 trophies × multiplier). World 1 boss wins are tracked in the menu ("beaten 0/3 for World 2"). |
