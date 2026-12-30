@@ -1,0 +1,16 @@
+# OS / editor junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local logs / temp files
+*.log
+tmp/
+.tmp/
+
+# Dependencies (not used right now, but keeps the repo clean if a bundler is added later)
+node_modules/

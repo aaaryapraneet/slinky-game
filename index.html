@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Slinky Stairs</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #87CEEB; font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; }
+    #wrap { position: relative; width: 100%; height: 100%; max-width: 960px; max-height: 640px; }
+    canvas { display: block; width: 100%; height: 100%; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.18); background: #9be7ff; touch-action: none; }
+    #ui { position: absolute; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; }
+    .pill { background: rgba(255,255,255,.78); padding: 10px 14px; border-radius: 999px; border: 3px solid #2b2b2b; box-shadow: 0 4px 0 rgba(0,0,0,.12); font-weight: 800; font-size: 18px; color: #2b2b2b; }
+    #overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    #card { pointer-events: auto; background: rgba(255,251,235,.96); border: 4px solid #2b2b2b; border-radius: 24px; padding: 15px 22px 14px; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.12); max-width: 430px; max-height: calc(100% - 24px); overflow-y: auto; }
+    #timePill { font-variant-numeric: tabular-nums; }
+    #leaderboard { margin-top: 6px; text-align: left; }
+    #leaderboard .lb-title { font-size: 12px; font-weight: 900; letter-spacing: .08em; color: #7a6a4a; text-align: center; margin-bottom: 3px; }
+    #leaderboard .lb-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(255,255,255,.7); border: 2px solid #e2d6b8; border-radius: 12px; padding: 3px 12px; margin-top: 3px; font-weight: 800; font-size: 15px; color: #2b2b2b; }
+    #leaderboard .lb-row.top { background: #fff3b8; border-color: #2b2b2b; }
+    #leaderboard .lb-row.me { border-color: #ff5a7a; box-shadow: 0 0 0 2px #ff5a7a inset; }
+    #leaderboard .lb-row.empty { color: #a99d86; font-weight: 700; }
+    #leaderboard .lb-rank { width: 42px; color: #8a6d1a; }
+    #leaderboard .lb-row.empty .lb-rank { color: #b3a78f; }
+    #leaderboard .lb-time { font-variant-numeric: tabular-nums; }
+    #card h1 { font-size: 34px; line-height: 1; margin-bottom: 4px; color: #ff5a7a; text-shadow: 3px 3px 0 #2b2b2b; }
+    #card p { font-size: 16px; color: #444; margin: 5px 0; line-height: 1.35; }
+    #card .big { font-size: 18px; color: #2b2b2b; font-weight: 800; margin-top: 6px; min-height: 1.2em; }
+    #btn { margin-top: 8px; display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 10px 22px; font-size: 20px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
+    #btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
+    #hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 14px; color: rgba(43,43,43,.75); font-weight: 700; text-shadow: 0 1px 0 rgba(255,255,255,.7); pointer-events: none; }
+    @media (max-width: 600px) {
+      #wrap { max-width: 100%; max-height: 100%; }
+      canvas { border-radius: 0; }
+      #card h1 { font-size: 34px; }
+      #ui { gap: 6px; }
+      .pill { font-size: 13px; padding: 8px 10px; }
+      #card { padding: 20px 18px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="c" width="960" height="640"></canvas>
+    <div id="ui">
+      <div class="pill" id="scorePill">Steps: 0 / 30</div>
+      <div class="pill" id="timePill">Time: 0.00s</div>
+      <div class="pill" id="bestPill">Best: --</div>
+    </div>
+    <div id="overlay">
+      <div id="card">
+        <h1 id="title">SLINKY STAIRS</h1>
+        <p id="line1">Boing your cartoon slinky down the never-ending stairs!</p>
+        <p id="line2"><b>Hold Space / Click / Tap</b> to squish (longer = bigger jump).<br><b>Release</b> to arch over the stair and flip to the next one.</p>
+        <p class="big" id="cardScore"></p>
+        <div id="leaderboard"></div>
+        <button id="btn" type="button">BOING!</button>
+      </div>
+    </div>
+    <div id="hint">Hold longer = bigger jump. Arrow Left = up, Arrow Down = down. Dodge the wave: climb 1 stair!</div>
+  </div>
+
+  <script>
+    (() => {
+      // ==========================================================
+      // Slinky Stairs (2D, browser, single-file)
+      // "Infinite" stairs use a FIXED POOL that recycles:
+      // when a stair scrolls off the left/bottom, it is moved to
+      // the front. So it looks infinite, but isn't actually.
+      // ==========================================================
+      const canvas = document.getElementById('c');
+      const ctx = canvas.getContext('2d');
+      const scorePill = document.getElementById('scorePill');
+      const timePill = document.getElementById('timePill');
+      const bestPill = document.getElementById('bestPill');
+      const leaderboardEl = document.getElementById('leaderboard');
+      const overlay = document.getElementById('overlay');
+      const titleEl = document.getElementById('title');
+      const line1 = document.getElementById('line1');
+      const line2 = document.getElementById('line2');
+      const cardScore = document.getElementById('cardScore');
+      const btn = document.getElementById('btn');
+      const hint = document.getElementById('hint');
+
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // Tuning
+      const STEP_W = 92;
+      const STEP_H = 30;             // shorter steps so jumps stay on screen
+      const STEP_COUNT = 18;         // fixed pool (looks infinite, but not actually infinite)
+      const START_X = 110;
+      const START_Y = 240;
+      const CAM_TARGET_X = 290;      // camera follow target (keeps slinky visible)
+      const CAM_TARGET_Y = 285;
+      const SLINKY_H = 64;           // standing coil height
+      const SLINKY_W = 16;           // standing coil half-width
+      const NODE_COUNT = 13;         // coil rings along the body
+      const CHARGE_RATE = 0.034;     // compression per frame while holding (~0.5s to full power)
+      const MIN_POWER = 0.10;        // release below this = no hop
+      const ARCH_PHASE = 0.42;       // fraction of the hop spent stretching the arch to the next stair
+      const HOP_BASE_FRAMES = 15;    // hop duration floor
+      const HOP_STEP_FRAMES = 8;     // extra frames per stair jumped
+      const GOAL_STEPS = 30;         // reach this many steps to win
+      const WAVE_INTERVAL = 600;      // frames (~10s at 60fps)
+      const WAVE_SPEED = 1.8;        // how fast the wave climbs up one stair
+      const WAVE_HOLD = 24;          // frames the wave pauses after climbing 1 stair
+      const WAVE_FADE = 24;          // frames for the wave to fade away
+      const LB_KEY = 'slinkyStairs.leaderboard.v1'; // localStorage key for the top-3 time leaderboard
+      const LB_SIZE = 3;             // keep best, second and third run times
+
+      // State
+      let steps = [];
+      let stars = [];
+      let particles = [];
+      let clouds = [];
+      let score = 0;
+      let started = false;
+      let gameOver = false;
+      let shake = 0;
+      let startStepIndex = 0;
+      let goalIndex = GOAL_STEPS;
+      let runStart = 0;              // performance.now() when the current run began
+      let runTime = 0;               // seconds elapsed in the current run
+      let leaderboard = [];          // sorted best times (seconds), max LB_SIZE entries
+
+      // The slinky is a standing spring coil. It stays upright, squishes while you
+      // hold, then springs into an arch across the next stair(s) and flips over
+      // end-for-end onto the landing stair (like a real slinky walking downstairs).
+      const slinky = {
+        x: 0, y: 0,          // base contact point on the stair surface
+        nodes: [],           // centerline points (rebuilt every frame)
+        mode: 'idle',        // 'idle' (standing) | 'hop' (arch + flip)
+        dir: 1,              // 1 = down stairs (right), -1 = up stairs (left)
+        compressing: false,
+        compression: 0,      // 0..1 charge while holding
+        height: SLINKY_H,    // springy standing height
+        heightV: 0,
+        lean: 0,             // springy top lean (x offset)
+        leanV: 0,
+        hop: null,           // active arch/flip hop state
+        landTimer: 0,        // frames since landing (landing face)
+        blink: 0,
+        maxStepIndex: 0      // highest stair index the slinky has reached
+      };
+
+      // Hazard wave that climbs exactly one stair every 10 seconds, then stops.
+      const wave = {
+        active: false,
+        x: 0,
+        y: 0,
+        startX: 0,
+        stopX: 0,
+        timer: WAVE_INTERVAL,
+        phase: 0,
+        warning: 0,
+        hold: 0,
+        fade: 0,
+        targetStep: 0
+      };
+
+      const rand = (a, b) => Math.random() * (b - a) + a;
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+      function makeClouds() {
+        clouds = [];
+        for (let i = 0; i < 7; i++) {
+          clouds.push({ x: rand(0, W), y: rand(30, 220), s: rand(0.6, 1.4), speed: rand(0.15, 0.35) });
+        }
+      }
+
+      function makeSteps() {
+        steps = [];
+        for (let i = 0; i < STEP_COUNT; i++) {
+          steps.push({
+            x: START_X + i * STEP_W,
+            y: START_Y + i * STEP_H,
+            w: STEP_W,
+            h: STEP_H,
+            hue: (i * 22) % 360,
+            deco: Math.random() < 0.35,
+            index: i // 0-based stair number
+          });
+        }
+      }
+
+      function seedStars() {
+        stars = [];
+        for (let i = 4; i < STEP_COUNT - 1; i += 3) {
+          const s = steps[i];
+          if (s && Math.random() < 0.8) {
+            stars.push({ x: s.x + s.w / 2, y: s.y - 30, bob: rand(0, Math.PI * 2), got: false });
+          }
+        }
+      }
+
+      // ---------- Slinky shape helpers ----------
+      const easeSmooth = (w) => { w = clamp(w, 0, 1); return w * w * (3 - 2 * w); };
+
+      // Points on a circular arc (rainbow) from A to B bulging upward (or right for vertical chords).
+      function arcNodes(ax, ay, bx, by, h) {
+        const pts = [];
+        let ux = bx - ax, uy = by - ay;
+        const c = Math.hypot(ux, uy);
+        if (c < 0.5) {
+          for (let i = 0; i < NODE_COUNT; i++) pts.push({ x: ax, y: ay });
+          return pts;
+        }
+        ux /= c; uy /= c;
+        let nx = uy, ny = -ux;                       // perpendicular to the chord
+        if (Math.abs(ny) < 0.05) { nx = 1; ny = 0; } // vertical chord: bulge right
+        else if (ny > 0) { nx = -nx; ny = -ny; }     // otherwise: bulge upward
+        h = Math.max(h, 1.2);
+        const R = (c * c / 4 + h * h) / (2 * h);
+        const half = Math.min(Math.PI * 0.92, Math.asin(Math.min(1, c / (2 * R))));
+        const ox = (ax + bx) / 2 - nx * (R - h);
+        const oy = (ay + by) / 2 - ny * (R - h);
+        for (let i = 0; i < NODE_COUNT; i++) {
+          const a = -half + (2 * half) * (i / (NODE_COUNT - 1));
+          const sa = Math.sin(a), ca = Math.cos(a);
+          pts.push({ x: ox + R * (sa * ux + ca * nx), y: oy + R * (sa * uy + ca * ny) });
+        }
+        return pts;
+      }
+
+      // Rebuild the slinky centerline (screen coords) from the current pose / hop.
+      function updateSlinkyNodes() {
+        const sx = slinky.x, sy = slinky.y;
+        if (slinky.mode === 'hop' && slinky.hop) {
+          const hp = slinky.hop;
+          const u = clamp(hp.t / hp.dur, 0, 1);
+          if (u < ARCH_PHASE) {
+            // Phase 1: trailing foot planted on the old stair; the leading end dives
+            // forward/down onto the landing stair, stretching the coil into an arch.
+            const w = u / ARCH_PHASE;
+            const kx = 1 - Math.pow(1 - w, 2);
+            const ky = w * w * (3 - 2 * w);
+            const bx = hp.t0x + (hp.a1x - hp.t0x) * kx;
+            const by = hp.t0y + (hp.a1y - hp.t0y) * ky - (8 + 20 * hp.power) * Math.sin(Math.PI * w);
+            const h = 1.5 + (hp.h1 - 1.5) * easeSmooth(w);
+            slinky.nodes = arcNodes(sx, sy, sx + bx, sy + by, h);
+          } else {
+            // Phase 2: leading end stays planted on the landing stair; the trailing end
+            // vaults up and over the arch and lands as the new top (end-over-end flip).
+            const w = (u - ARCH_PHASE) / (1 - ARCH_PHASE);
+            const t1x = hp.a1x, t1y = hp.a1y - SLINKY_H;
+            const cx = t1x / 2 + hp.dir * 22;
+            const cy = t1y / 2 - (58 + 24 * hp.power + 14 * Math.min(hp.span, 2.2));
+            const q = 1 - w;
+            const ax = 2 * q * w * cx + w * w * t1x;
+            const ay = 2 * q * w * cy + w * w * t1y;
+            const h = 1.5 + (hp.h1 - 1.5) * Math.pow(1 - easeSmooth(w), 1.3);
+            slinky.nodes = arcNodes(sx + ax, sy + ay, sx + hp.a1x, sy + hp.a1y, h);
+          }
+        } else {
+          // Standing coil (idle / charging): slightly bowed forward, springy height + lean.
+          slinky.nodes = arcNodes(sx + slinky.lean, sy - slinky.height, sx, sy, 1.5);
+        }
+      }
+
+      function standSlinkyAt(x, baseY) {
+        slinky.x = x;
+        slinky.y = baseY;
+        slinky.mode = 'idle';
+        slinky.hop = null;
+        slinky.compressing = false;
+        slinky.compression = 0;
+        slinky.height = SLINKY_H;
+        slinky.heightV = 0;
+        slinky.lean = 0;
+        slinky.leanV = 0;
+        slinky.landTimer = 0;
+        slinky.blink = 0;
+        updateSlinkyNodes();
+      }
+
+      function placeSlinkyOnStart() {
+        const s = steps[2];
+        const bx = s.x + s.w * 0.5;
+        standSlinkyAt(bx, stepSurfaceAt(bx));
+        slinky.maxStepIndex = s.index;
+        startStepIndex = s.index;
+        goalIndex = startStepIndex + GOAL_STEPS;
+      }
+
+      // Continuous stair surface height at x (fills gaps between steps).
+      function stepSurfaceAt(x) {
+        function surfaceAt(px) {
+          let bestY = Infinity;
+          let found = false;
+          for (const s of steps) {
+            // Slight overlap so there is no seam at boundaries.
+            if (px >= s.x - 8 && px < s.x + s.w + 8) {
+              if (s.y < bestY) { bestY = s.y; found = true; } // highest surface wins
+            }
+          }
+          if (found) return bestY;
+          // Fallback: nearest step by horizontal distance.
+          let nearest = steps[0], bestD = Infinity;
+          for (const s of steps) {
+            const d = Math.abs((s.x + s.w / 2) - px);
+            if (d < bestD) { bestD = d; nearest = s; }
+          }
+          return nearest ? nearest.y : H;
+        }
+        const rr = 8;
+        return Math.min(surfaceAt(x - rr), surfaceAt(x - rr * 0.4), surfaceAt(x), surfaceAt(x + rr * 0.4), surfaceAt(x + rr));
+      }
+
+      function stepByIndex(idx) {
+        for (const s of steps) if (s.index === idx) return s;
+        return null;
+      }
+
+      function currentStepAt(x) {
+        for (const s of steps) if (x >= s.x && x < s.x + s.w) return s;
+        let best = steps[0], bestD = Infinity;
+        for (const s of steps) {
+          const d = Math.abs((s.x + s.w / 2) - x);
+          if (d < bestD) { bestD = d; best = s; }
+        }
+        return best;
+      }
+
+      function slinkyCenter() {
+        const nodes = slinky.nodes;
+        if (!nodes.length) return { x: slinky.x, y: slinky.y - SLINKY_H / 2 };
+        let x = 0, y = 0;
+        for (const n of nodes) { x += n.x; y += n.y; }
+        const c = nodes.length;
+        return { x: x / c, y: y / c };
+      }
+
+      // ---------- Timer + personal leaderboard ----------
+      function fmtTime(t) {
+        if (!isFinite(t) || t < 0) t = 0;
+        if (t >= 60) {
+          const m = Math.floor(t / 60);
+          const s = t - m * 60;
+          return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2);
+        }
+        return t.toFixed(2) + 's';
+      }
+
+      function loadLeaderboard() {
+        try {
+          const raw = localStorage.getItem(LB_KEY);
+          if (!raw) return [];
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) return [];
+          return arr
+            .filter(n => typeof n === 'number' && isFinite(n) && n > 0)
+            .sort((a, b) => a - b)
+            .slice(0, LB_SIZE);
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveLeaderboard() {
+        try { localStorage.setItem(LB_KEY, JSON.stringify(leaderboard)); } catch (e) { /* storage unavailable */ }
+      }
+
+      function renderLeaderboard(highlightRank) {
+        // highlightRank is the 1-based rank of the run just finished (0 / undefined = none)
+        const labels = ['1st', '2nd', '3rd'];
+        let html = '<div class="lb-title">PERSONAL BEST TIMES</div>';
+        for (let i = 0; i < LB_SIZE; i++) {
+          const t = leaderboard[i];
+          if (t === undefined) {
+            html += '<div class="lb-row empty"><span class="lb-rank">' + labels[i] +
+                    '</span><span class="lb-time">--</span></div>';
+          } else {
+            let cls = 'lb-row' + (i === 0 ? ' top' : '') + (highlightRank === i + 1 ? ' me' : '');
+            html += '<div class="' + cls + '"><span class="lb-rank">' + labels[i] +
+                    '</span><span class="lb-time">' + fmtTime(t) + '</span></div>';
+          }
+        }
+        leaderboardEl.innerHTML = html;
+      }
+
+      function updateUI() {
+        scorePill.textContent = 'Steps: ' + Math.min(score, GOAL_STEPS) + ' / ' + GOAL_STEPS;
+        timePill.textContent = 'Time: ' + fmtTime(runTime);
+        bestPill.textContent = 'Best: ' + (leaderboard.length ? fmtTime(leaderboard[0]) : '--');
+      }
+
+      function showStart() {
+        overlay.style.display = 'flex';
+        titleEl.textContent = 'SLINKY STAIRS';
+        titleEl.style.color = '#ff5a7a';
+        line1.textContent = 'Boing your cartoon slinky down the stairs! Reach the trophy as fast as you can.';
+        line2.style.display = '';
+        cardScore.textContent = '';
+        renderLeaderboard(0);
+        btn.textContent = 'BOING!';
+        hint.style.opacity = '1';
+      }
+
+      function showGameOver(reason) {
+        gameOver = true;
+        started = false;
+        runTime = Math.max(0, (performance.now() - runStart) / 1000);
+        updateUI();
+        overlay.style.display = 'flex';
+        titleEl.textContent = reason === 'wave' ? 'SPLASH!' : 'BONK!';
+        titleEl.style.color = reason === 'wave' ? '#3aa7ff' : '#ff7a3d';
+        line1.textContent = reason === 'wave'
+          ? 'The wave hit you! Climb 1 stair back (Arrow Left) to dodge it.'
+          : 'Your slinky took a tumble.';
+        cardScore.textContent = 'Steps: ' + Math.min(score, GOAL_STEPS) + ' / ' + GOAL_STEPS + '  -  Time: ' + fmtTime(runTime);
+        line2.style.display = 'none';
+        renderLeaderboard(0);
+        btn.textContent = 'AGAIN!';
+        hint.style.opacity = '0';
+      }
+
+      function showWin() {
+        gameOver = true;
+        started = false;
+        // Freeze final time and add it to the personal leaderboard.
+        runTime = Math.max(0, (performance.now() - runStart) / 1000);
+        const prevBest = leaderboard.length ? leaderboard[0] : null;
+        const isNewBest = prevBest === null || runTime < prevBest;
+        leaderboard.push(runTime);
+        leaderboard.sort((a, b) => a - b);
+        leaderboard = leaderboard.slice(0, LB_SIZE);
+        saveLeaderboard();
+        const rank = leaderboard.indexOf(runTime) + 1; // 0 if it didn't make the top 3
+        updateUI();
+        overlay.style.display = 'flex';
+        titleEl.textContent = 'YOU WIN!';
+        titleEl.style.color = '#f0a400';
+        line1.textContent = isNewBest
+          ? 'You made it to the end in record time! New personal best!'
+          : 'You made it to the end. Trophy earned!';
+        cardScore.textContent = (isNewBest ? 'NEW BEST! ' : '') + 'Time: ' + fmtTime(runTime) +
+          '  -  ' + (rank ? '#' + rank + ' on your leaderboard' : 'outside the top 3');
+        line2.style.display = 'none';
+        renderLeaderboard(rank);
+        btn.textContent = 'PLAY AGAIN';
+        hint.style.opacity = '0';
+        const c = slinkyCenter();
+        spawnBurst(c.x, c.y);
+        spawnBurst(c.x + 40, c.y - 20);
+      }
+
+      function resetGame() {
+        score = 0;
+        gameOver = false;
+        started = true;
+        particles = [];
+        shake = 0;
+        runTime = 0;
+        runStart = performance.now();
+        makeClouds();
+        makeSteps();
+        placeSlinkyOnStart();
+        slinky.dir = 1;
+        score = Math.max(0, slinky.maxStepIndex - startStepIndex); // progress = actual stairs descended
+        wave.active = false;
+        wave.timer = WAVE_INTERVAL;
+        wave.warning = 0;
+        wave.phase = 0;
+        wave.hold = 0;
+        wave.fade = 0;
+        seedStars();
+        updateUI();
+        overlay.style.display = 'none';
+        hint.style.opacity = '1';
+      }
+
+      // Input
+      function press(dir) {
+        if (!started || gameOver) { resetGame(); return; }
+        if (dir) slinky.dir = dir; // -1 = up stairs, 1 = down stairs
+        slinky.compressing = true;
+      }
+
+      function release() {
+        if (!started || gameOver) return;
+        if (!slinky.compressing) return;
+        slinky.compressing = false;
+        const power = slinky.compression;
+        slinky.compression = 0;
+        if (power < MIN_POWER) return;
+        if (slinky.mode !== 'idle') return; // wait until it has landed
+        beginHop(power);
+      }
+
+      // Start an arch-and-flip hop. Hold time (power 0..1) decides how many stairs
+      // are jumped and how high the slinky vaults.
+      function beginHop(power) {
+        const dir = slinky.dir || 1;
+        const cur = currentStepAt(slinky.x);
+        // 1 stair on a quick tap, up to 3 stairs down (or 2 up) on a full squish.
+        let count = dir === 1 ? 1 + Math.round(power * 1.9) : 1 + Math.round(power * 1.1);
+        let target = null;
+        while (count >= 1 && cur) {
+          const s = stepByIndex(cur.index + dir * count);
+          if (s) { target = s; break; }
+          count--;
+        }
+
+        let x1, y1, targetIndex;
+        const frac = cur ? clamp((slinky.x - cur.x) / cur.w, 0.16, 0.84) : 0.5;
+        if (target && cur) {
+          x1 = target.x + frac * target.w;
+          y1 = target.y;
+          targetIndex = target.index;
+        } else if (dir === -1 && cur) {
+          // Already at the top stair: little hop in place, no progress lost.
+          x1 = cur.x + Math.max(0.08, frac - 0.22) * cur.w;
+          y1 = cur.y;
+          targetIndex = cur.index;
+          count = 1;
+        } else {
+          x1 = slinky.x + dir * STEP_W;
+          y1 = stepSurfaceAt(x1);
+          targetIndex = cur ? cur.index + dir : slinky.maxStepIndex;
+          count = 1;
+        }
+
+        const dx = x1 - slinky.x, dy = y1 - slinky.y;
+        const chord = Math.hypot(dx, dy);
+        slinky.hop = {
+          t: 0,
+          dur: Math.round(HOP_BASE_FRAMES + HOP_STEP_FRAMES * count + 4 * power),
+          dir: dir,
+          a1x: dx,
+          a1y: dy,
+          t0x: slinky.lean,       // where the leading end starts (top of the squished coil)
+          t0y: -slinky.height,
+          power: power,
+          span: count,
+          h1: 4 + 0.30 * chord + 10 * power,  // rainbow arch height
+          targetIndex: targetIndex
+        };
+        slinky.mode = 'hop';
+        slinky.landTimer = 0;
+        spawnPoof(slinky.x - 12 * dir, slinky.y - 2, '#fff6a9', 8);
+        shake = Math.max(shake, 1 + 1.6 * power);
+      }
+
+      function landHop() {
+        const hp = slinky.hop;
+        slinky.hop = null;
+        slinky.mode = 'idle';
+        slinky.x += hp.a1x;
+        slinky.y += hp.a1y;
+        // Squash on impact, then the spring bounces it back up (springy overshoot).
+        slinky.height = SLINKY_H * 0.60;
+        slinky.heightV = -0.5;
+        slinky.lean = 0;
+        slinky.leanV = hp.dir * (0.9 + hp.power * 0.8);
+        slinky.landTimer = 28;
+
+        spawnPoof(slinky.x - 13, slinky.y - 2, '#fff2a8', 5);
+        spawnPoof(slinky.x + 13, slinky.y - 2, '#ffffff', 4);
+        shake = Math.max(shake, 1.4 + 2.4 * hp.power);
+
+        let stepIndex = slinky.maxStepIndex;
+        if (hp.targetIndex > stepIndex) stepIndex = hp.targetIndex;
+        if (stepIndex > slinky.maxStepIndex) {
+          slinky.maxStepIndex = stepIndex;
+          score = Math.max(0, slinky.maxStepIndex - startStepIndex);
+          updateUI();
+          if (score >= GOAL_STEPS) { showWin(); return; }
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          if (!e.repeat) press(-1); // up the stairs (back)
+        } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowRight' || e.code === 'ArrowDown') {
+          e.preventDefault();
+          if (!e.repeat) press(1); // down the stairs
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
+          e.preventDefault();
+          release();
+        }
+      });
+      canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); press(1); });
+      window.addEventListener('pointerup', (e) => { e.preventDefault(); release(); });
+      canvas.addEventListener('pointercancel', release);
+      btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); resetGame(); });
+      btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+      // Effects
+      function spawnPoof(x, y, color, n) {
+        for (let i = 0; i < n; i++) {
+          particles.push({ x, y, vx: rand(-2.5, 2.5), vy: rand(-3.5, -0.5), r: rand(3, 7), life: rand(18, 38), max: 38, color });
+        }
+      }
+      function spawnBurst(x, y) {
+        const colors = ['#FFD93D', '#fff3a3', '#ff9ad5', '#9af6ff', '#b7ff8a'];
+        for (let i = 0; i < 10; i++) {
+          particles.push({ x, y, vx: rand(-3, 3), vy: rand(-3, 3), r: rand(2, 5), life: rand(24, 42), max: 42, color: colors[(Math.random() * colors.length) | 0] });
+        }
+      }
+
+      function currentStepObj() {
+        // Best estimate of which stair the slinky is on (based on center position).
+        const c = slinkyCenter();
+        let best = steps[0];
+        let bestD = Infinity;
+        for (const s of steps) {
+          const dx = Math.abs((s.x + s.w / 2) - c.x);
+          const dy = Math.abs((s.y - 8) - c.y);
+          const d = dx + dy * 0.5;
+          if (d < bestD) { bestD = d; best = s; }
+        }
+        return best;
+      }
+
+      function currentStepIndex() {
+        const s = currentStepObj();
+        return s ? s.index : slinky.maxStepIndex;
+      }
+
+      function spawnWave() {
+        // Start one stair below the player, climb exactly one stair, then stop.
+        const player = currentStepObj();
+        if (!player) return;
+        wave.targetStep = player.index;
+        wave.startX = player.x + STEP_W * 1.5; // middle of the stair below
+        wave.stopX = player.x + STEP_W * 0.5;  // middle of the player's stair
+        wave.x = wave.startX;
+        wave.y = stepSurfaceAt(wave.x) + 6;
+        wave.active = true;
+        wave.phase = 0;
+        wave.warning = 0;
+        wave.hold = 0;
+        wave.fade = 0;
+      }
+
+      function updateWave() {
+        if (!started || gameOver) return;
+
+        if (!wave.active) {
+          wave.timer--;
+          if (wave.timer <= 120) wave.warning = wave.timer; // show warning for ~2s
+          if (wave.timer <= 0) {
+            spawnWave();
+            wave.timer = WAVE_INTERVAL;
+          }
+          return;
+        }
+
+        wave.phase += 0.18;
+
+        // Climb up one stair, pause, then fade out — never chase beyond that stair.
+        if (wave.hold > 0) {
+          wave.hold--;
+          if (wave.hold === 0) wave.fade = WAVE_FADE;
+        } else if (wave.fade > 0) {
+          wave.fade--;
+          if (wave.fade <= 0) { wave.active = false; return; }
+        } else {
+          wave.x = Math.max(wave.stopX, wave.x - WAVE_SPEED);
+          wave.y = stepSurfaceAt(wave.x) + 6;
+          if (wave.x <= wave.stopX) wave.hold = WAVE_HOLD;
+        }
+
+        // Off-screen failsafe
+        if (wave.x < -220 || wave.y < -220 || wave.x > W + 260) {
+          wave.active = false;
+          return;
+        }
+
+        // No collision once the wave is fading away, or while the slinky is mid-hop
+        // (it has already sprung off that stair, so the wave just splashes where it was).
+        if (wave.fade > 0 || slinky.mode === 'hop') return;
+
+        // The wave only splashes the stair you were standing on when it spawned:
+        // stay put and it gets you; climb one stair back (or hop away) to dodge.
+        const c = slinkyCenter();
+        if (Math.abs(c.x - wave.x) < 50 && Math.abs(c.y - wave.y) < 62
+            && currentStepIndex() === wave.targetStep) {
+          shake = 8;
+          spawnBurst(c.x, c.y);
+          showGameOver('wave');
+        }
+      }
+
+      // The key mechanic: recycle a fixed pool of steps.
+      function recycleSteps() {
+        // Recycle off-screen steps to the front or back depending on direction.
+        let rightmost = steps[0];
+        let leftmost = steps[0];
+        for (const s of steps) {
+          if (s.x > rightmost.x) rightmost = s;
+          if (s.x < leftmost.x) leftmost = s;
+        }
+
+        for (const s of steps) {
+          // Off-screen on the left -> move to the front (downward/rightward travel).
+          if (s.x + s.w < -120) {
+            // Don't recycle the goal step; keep the end visible once reached.
+            if (s.index >= goalIndex) continue;
+            const nextIndex = rightmost.index + 1;
+            s.x = rightmost.x + STEP_W;
+            s.y = rightmost.y + STEP_H;
+            s.hue = (nextIndex * 22 + 3600) % 360;
+            s.deco = Math.random() < 0.35;
+            s.index = nextIndex;
+            rightmost = s;
+            if (nextIndex < goalIndex - 1 && Math.random() < 0.55) {
+              stars.push({ x: s.x + s.w / 2, y: s.y - 30, bob: rand(0, Math.PI * 2), got: false });
+            }
+          }
+          // Off-screen on the right -> move to the back (upward/leftward travel).
+          if (s.x > W + 120) {
+            const prevIndex = leftmost.index - 1;
+            if (prevIndex < 0) continue; // don't go below stair 0
+            s.x = leftmost.x - STEP_W;
+            s.y = leftmost.y - STEP_H;
+            s.hue = (prevIndex * 22 + 3600) % 360;
+            s.deco = Math.random() < 0.35;
+            s.index = prevIndex;
+            leftmost = s;
+          }
+        }
+
+        // Keep the staircase from drifting too far down/up by shifting the whole world.
+        // This preserves the "infinite" illusion while keeping coords bounded.
+        const minY = Math.min(...steps.map(s => s.y));
+        if (minY > 360) {
+          const shift = 200;
+          for (const s of steps) s.y -= shift;
+          for (const st of stars) st.y -= shift;
+          for (const p of particles) p.y -= shift;
+          slinky.y -= shift;
+          if (wave.active) wave.y -= shift;
+        }
+        const maxY = Math.max(...steps.map(s => s.y));
+        if (maxY < 260) {
+          const shift = -160;
+          for (const s of steps) s.y -= shift;
+          for (const st of stars) st.y -= shift;
+          for (const p of particles) p.y -= shift;
+          slinky.y -= shift;
+          if (wave.active) wave.y -= shift;
+        }
+      }
+
+      function tick() {
+        if (!started || gameOver) return;
+        // Run timer (real time, so 60Hz/120Hz screens time the same)
+        runTime = Math.max(0, (performance.now() - runStart) / 1000);
+        timePill.textContent = 'Time: ' + fmtTime(runTime);
+        if (slinky.landTimer > 0) slinky.landTimer--;
+
+        // Charge while holding (longer hold = more power = higher / longer jump)
+        if (slinky.compressing && slinky.mode === 'idle') {
+          slinky.compression = clamp(slinky.compression + CHARGE_RATE, 0, 1);
+        } else if (!slinky.compressing) {
+          slinky.compression *= 0.85;
+          if (slinky.compression < 0.01) slinky.compression = 0;
+        }
+
+        // Advance the arch + flip hop
+        if (slinky.mode === 'hop' && slinky.hop) {
+          slinky.hop.t++;
+          if (slinky.hop.t >= slinky.hop.dur) {
+            landHop();
+            if (gameOver) return; // reached the trophy
+          }
+        }
+
+        // Springy standing pose: squish height + lean wobble (bouncy overshoot on landing)
+        if (slinky.mode === 'idle') {
+          const targetH = SLINKY_H * (1 - 0.58 * slinky.compression);
+          slinky.heightV += (targetH - slinky.height) * 0.22;
+          slinky.heightV *= 0.78;
+          slinky.height += slinky.heightV;
+          const targetLean = slinky.dir * 10 * Math.pow(slinky.compression, 1.6);
+          slinky.leanV += (targetLean - slinky.lean) * 0.18;
+          slinky.leanV *= 0.80;
+          slinky.lean += slinky.leanV;
+        }
+
+        // Camera follow: scroll world so the slinky stays on screen.
+        const c = slinkyCenter();
+        const errX = c.x - CAM_TARGET_X;
+        const errY = c.y - CAM_TARGET_Y;
+        let worldX = clamp(errX * 0.10, -3, 10);
+        let worldY = clamp(errY * 0.10, -6, 8);
+        // Keep a gentle downhill drift when on target, but ease off if behind.
+        if (errX > -40) worldX = Math.max(worldX, 0.5);
+        if (worldX > 0) worldY = Math.max(worldY, worldX * 0.12);
+        // Chase a little harder mid-hop so the arch stays on screen.
+        if (slinky.mode === 'hop') {
+          worldX = clamp(errX * 0.16, -4, 12);
+          worldY = clamp(errY * 0.13, -8, 10);
+        }
+
+        for (const s of steps) { s.x -= worldX; s.y -= worldY; }
+        for (const st of stars) { st.x -= worldX; st.y -= worldY; }
+        for (const p of particles) { p.x -= worldX * 0.3; p.y -= worldY * 0.3; }
+        slinky.x -= worldX; slinky.y -= worldY;
+        if (wave.active) { wave.x -= worldX; wave.y -= worldY; }
+
+        // Recycle the fixed step pool, then rebuild the slinky centerline in screen space
+        recycleSteps();
+        updateSlinkyNodes();
+
+        // Hazard wave timer/update (climbs up the stairs every ~10s)
+        updateWave();
+
+        for (const st of stars) st.bob += 0.06;
+        for (const st of stars) {
+          if (st.got) continue;
+          const sy = st.y + Math.sin(st.bob) * 5;
+          const c2 = slinkyCenter();
+          const dx = c2.x - st.x;
+          const dy = c2.y - sy;
+          if (dx * dx + dy * dy < 32 * 32) {
+            st.got = true;
+            score += 5;
+            updateUI();
+            spawnBurst(st.x, sy);
+          }
+        }
+        stars = stars.filter(st => !st.got && st.x > -140 && st.x < W + 260 && st.y > -200 && st.y < H + 260);
+
+        for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life -= 1; }
+        particles = particles.filter(p => p.life > 0);
+
+        for (const cl of clouds) { cl.x -= cl.speed; if (cl.x < -140) { cl.x = W + 140; cl.y = rand(30, 220); } }
+
+        // Blink when standing calmly
+        slinky.blink -= 1;
+        if (slinky.blink <= 0 && Math.random() < 0.012 && slinky.mode === 'idle' && !slinky.compressing) slinky.blink = 14;
+      }
+
+      // Drawing
+      function clear() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#9be7ff');
+        g.addColorStop(0.6, '#d8f8ff');
+        g.addColorStop(1, '#ffeec7');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      function drawCloud(x, y, s) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 3;
+        const puff = (px, py, rx, ry) => { ctx.beginPath(); ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); };
+        puff(0, 0, 46, 26); puff(-34, 8, 30, 20); puff(34, 10, 30, 20); puff(-10, -10, 26, 18);
+        ctx.restore();
+      }
+
+      function drawHills() {
+        ctx.save();
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = '#a7e8a0';
+        ctx.beginPath();
+        ctx.moveTo(-10, H + 10); ctx.lineTo(-10, H - 140);
+        ctx.quadraticCurveTo(120, H - 230, 280, H - 150);
+        ctx.quadraticCurveTo(430, H - 260, 620, H - 150);
+        ctx.quadraticCurveTo(780, H - 210, W + 10, H - 140);
+        ctx.lineTo(W + 10, H + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#7ddc86';
+        ctx.beginPath();
+        ctx.moveTo(-10, H + 10); ctx.lineTo(-10, H - 80);
+        ctx.quadraticCurveTo(160, H - 160, 340, H - 90);
+        ctx.quadraticCurveTo(520, H - 170, 740, H - 90);
+        ctx.quadraticCurveTo(860, H - 130, W + 10, H - 90);
+        ctx.lineTo(W + 10, H + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawWave() {
+        if (!wave.active && !(wave.warning > 0 && !gameOver && started)) return;
+
+        // Warning indicator before wave spawns
+        if (!wave.active && wave.warning > 0) {
+          const alpha = 0.35 + 0.25 * Math.sin(performance.now() * 0.02);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#4fc3ff';
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.lineWidth = 3;
+          roundRect(W - 210, 70, 190, 44, 12, true, true);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#10324a';
+          ctx.font = 'bold 16px Trebuchet MS, sans-serif';
+          ctx.fillText('WAVE COMING!', W - 190, 98);
+          ctx.restore();
+          return;
+        }
+
+        const x = wave.x;
+        const y = wave.y;
+        ctx.save();
+        if (wave.fade > 0) ctx.globalAlpha = wave.fade / WAVE_FADE;
+        // splash body
+        ctx.fillStyle = 'rgba(80, 190, 255, 0.75)';
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 40, y + 18);
+        ctx.quadraticCurveTo(x - 20, y - 25, x + 5, y - 10);
+        ctx.quadraticCurveTo(x + 20, y - 40, x + 45, y - 8);
+        ctx.quadraticCurveTo(x + 65, y + 10, x + 40, y + 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // foam
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        for (let i = 0; i < 4; i++) {
+          const ox = -20 + i * 18;
+          const oy = -8 + Math.sin(wave.phase + i) * 4;
+          ctx.beginPath();
+          ctx.arc(x + ox, y + oy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // droplets
+        ctx.fillStyle = '#8fd8ff';
+        for (let i = 0; i < 3; i++) {
+          const dx = -10 + i * 16;
+          const dy = -30 - Math.abs(Math.sin(wave.phase * 1.2 + i)) * 10;
+          ctx.beginPath();
+          ctx.arc(x + dx, y + dy, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function roundRect(x, y, w, h, r, fill, stroke) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+        if (fill) ctx.fill();
+        if (stroke) ctx.stroke();
+      }
+
+      function drawTrophy(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        // glow
+        ctx.fillStyle = 'rgba(255, 230, 120, 0.35)';
+        ctx.beginPath(); ctx.arc(0, -20, 34, 0, Math.PI * 2); ctx.fill();
+        // cup
+        ctx.fillStyle = '#FFD93D';
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-18, -42);
+        ctx.lineTo(18, -42);
+        ctx.lineTo(14, -18);
+        ctx.quadraticCurveTo(0, -6, -14, -18);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // handles
+        ctx.beginPath(); ctx.arc(-20, -32, 7, Math.PI * 0.2, Math.PI * 1.2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(20, -32, 7, -Math.PI * 0.2, Math.PI * 0.8, true); ctx.stroke();
+        // stem/base
+        ctx.fillStyle = '#FFD93D';
+        ctx.fillRect(-5, -16, 10, 10);
+        ctx.strokeRect(-5, -16, 10, 10);
+        ctx.fillRect(-14, -6, 28, 6);
+        ctx.strokeRect(-14, -6, 28, 6);
+        ctx.fillRect(-18, 0, 36, 6);
+        ctx.strokeRect(-18, 0, 36, 6);
+        // star
+        ctx.fillStyle = '#fff7b0';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + i * Math.PI / 5;
+          const rad = i % 2 === 0 ? 6 : 2.8;
+          ctx.lineTo(Math.cos(a) * rad, -28 + Math.sin(a) * rad);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSteps() {
+        for (const s of steps) {
+          if (s.x > W + 160 || s.x + s.w < -160) continue;
+          // Riser
+          ctx.fillStyle = `hsl(${s.hue}, 70%, 58%)`;
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.lineWidth = 3;
+          ctx.fillRect(s.x, s.y, s.w, H - s.y + 60);
+          ctx.strokeRect(s.x, s.y, s.w, H - s.y + 60);
+          // Tread (top) - slimmer to match shorter steps
+          const g = ctx.createLinearGradient(s.x, s.y - 14, s.x, s.y + 8);
+          g.addColorStop(0, `hsl(${s.hue}, 82%, 74%)`);
+          g.addColorStop(1, `hsl(${s.hue}, 72%, 60%)`);
+          ctx.fillStyle = g;
+          roundRect(s.x - 2, s.y - 12, s.w + 4, 16, 7, true, true);
+          // Shine
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(s.x + 10, s.y - 6); ctx.lineTo(s.x + s.w - 18, s.y - 6); ctx.stroke();
+          // Dots
+          if (s.deco) {
+            ctx.fillStyle = 'rgba(255,255,255,0.32)';
+            for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(s.x + 20 + i * 24, s.y + 20 + (i % 2) * 8, 4, 0, Math.PI * 2); ctx.fill(); }
+          }
+
+          // Goal marker on the final step
+          if (s.index === goalIndex) {
+            // small flag/pedestal
+            ctx.strokeStyle = '#2b2b2b';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(s.x + 60, s.y - 12); ctx.lineTo(s.x + 60, s.y - 70); ctx.stroke();
+            ctx.fillStyle = '#ff6b8a';
+            ctx.beginPath(); ctx.moveTo(s.x + 60, s.y - 68); ctx.lineTo(s.x + 95, s.y - 56); ctx.lineTo(s.x + 60, s.y - 44); ctx.closePath(); ctx.fill(); ctx.stroke();
+            drawTrophy(s.x + 42, s.y - 12);
+            ctx.fillStyle = '#2b2b2b';
+            ctx.font = 'bold 12px Trebuchet MS, sans-serif';
+            ctx.fillText('GOAL', s.x + 8, s.y - 72);
+          }
+        }
+      }
+
+      function drawStar(x, y, r, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + i * Math.PI / 5;
+          const rad = i % 2 === 0 ? r : r * 0.45;
+          ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fillStyle = color; ctx.fill();
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawStars() {
+        for (const st of stars) {
+          if (st.got) continue;
+          const by = st.y + Math.sin(st.bob) * 5;
+          ctx.globalAlpha = 0.25; drawStar(st.x, by, 18, '#fff59a'); ctx.globalAlpha = 1;
+          drawStar(st.x, by, 12, '#FFD93D');
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // ---------- Slinky face expressions ----------
+      // kind: 'idle' | 'focus' | 'whee' | 'effort' | 'land' | 'happy'
+      function drawFace(fx, fy, kind, dir, power, blink) {
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.scale(dir < 0 ? -1.22 : 1.22, 1.22);
+        const ink = '#2b2b2b';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = ink;
+        ctx.fillStyle = ink;
+        const eyeL = -6.5, eyeR = 6.5, eyeY = -2.5;
+
+        function roundEye(ex, w, h, lookX, lookY, pupilR) {
+          ctx.fillStyle = '#fff';
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(ex, eyeY, w, h, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = ink;
+          ctx.beginPath(); ctx.arc(ex + lookX, eyeY + lookY, pupilR, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(ex + lookX - pupilR * 0.35, eyeY + lookY - pupilR * 0.4, pupilR * 0.38, 0, Math.PI * 2); ctx.fill();
+        }
+        function brow(x1, y1, x2, y2, lw) {
+          ctx.strokeStyle = ink; ctx.lineWidth = lw || 2.6;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        }
+        function cheek() {
+          ctx.fillStyle = 'rgba(255,120,150,0.42)';
+          ctx.beginPath(); ctx.ellipse(-14.5, 4.5, 4.2, 2.9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(14.5, 4.5, 4.2, 2.9, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        function openMouth(cx, cy, rx, ry) {
+          ctx.fillStyle = '#8a2b45';
+          ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ff8fa8';
+          ctx.beginPath(); ctx.ellipse(cx, cy + ry * 0.55, rx * 0.62, ry * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        function smileMouth(w, open) {
+          ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+          if (open) {
+            ctx.fillStyle = '#8a2b45';
+            ctx.beginPath();
+            ctx.moveTo(-w, 4);
+            ctx.quadraticCurveTo(0, 5, w, 4);
+            ctx.quadraticCurveTo(w * 0.9, 4 + w * 1.15, 0, 4 + w * 1.05);
+            ctx.quadraticCurveTo(-w * 0.9, 4 + w * 1.15, -w, 4);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ff8fa8';
+            ctx.beginPath(); ctx.ellipse(0, 4 + w * 0.78, w * 0.5, w * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.arc(0, 3.5, w, 0.2, Math.PI - 0.2); ctx.stroke();
+          }
+        }
+        function sweatDrop(x, y) {
+          ctx.fillStyle = '#7fd4ff'; ctx.strokeStyle = ink; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x, y - 5.5);
+          ctx.quadraticCurveTo(x + 4.6, y + 1.2, x, y + 2.4);
+          ctx.quadraticCurveTo(x - 4.6, y + 1.2, x, y - 5.5);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+
+        if (kind === 'focus') {
+          const I = clamp(power, 0, 1);
+          // determined eyebrows sloping inward
+          brow(-12, -8.5 - 2 * I, -2, -4.5 - 1.5 * I);
+          brow(12, -8.5 - 2 * I, 2, -4.5 - 1.5 * I);
+          if (I > 0.72) {
+            // eyes squeezed shut: > <
+            ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(-10, -4.5); ctx.lineTo(-3.5, -1.5); ctx.lineTo(-10, 1.5); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(10, -4.5); ctx.lineTo(3.5, -1.5); ctx.lineTo(10, 1.5); ctx.stroke();
+          } else {
+            roundEye(eyeL, 3.6, 3.2, 1.3, 0.4, 1.8);
+            roundEye(eyeR, 3.6, 3.2, 1.3, 0.4, 1.8);
+          }
+          // clenched teeth
+          ctx.fillStyle = '#fff'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.rect(-4.5, 3.5, 9, 4.4); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-1.5, 3.5); ctx.lineTo(-1.5, 7.9); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(1.5, 3.5); ctx.lineTo(1.5, 7.9); ctx.stroke();
+          cheek();
+          if (I > 0.8) sweatDrop(15, -13 + Math.sin(performance.now() * 0.02) * 1.2);
+        } else if (kind === 'whee') {
+          // wide excited eyes + raised brows + open "whoo!" mouth
+          brow(-12.5, -10, -3.5, -11.5, 2.4);
+          brow(12.5, -10, 3.5, -11.5, 2.4);
+          roundEye(eyeL, 4.6, 5.0, 1.8, 1.2, 2.3);
+          roundEye(eyeR, 4.6, 5.0, 1.8, 1.2, 2.3);
+          openMouth(0.5, 7.2, 5.4, 5.8);
+          cheek();
+        } else if (kind === 'effort') {
+          // concentrated flip face: eyes shut tight, raised effort brows, big open mouth
+          brow(-12.5, -9.5, -3, -11.5, 2.8);
+          brow(12.5, -9.5, 3, -11.5, 2.8);
+          ctx.lineWidth = 2.7;
+          ctx.beginPath(); ctx.moveTo(-10, -5); ctx.lineTo(-3.5, -1.8); ctx.lineTo(-10, 1.4); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(10, -5); ctx.lineTo(3.5, -1.8); ctx.lineTo(10, 1.4); ctx.stroke();
+          openMouth(0.5, 7.4, 5.6, 6.0);
+          cheek();
+          sweatDrop(15, -13);
+        } else if (kind === 'land') {
+          // landing squash: happy shut "^ ^" eyes + big grin
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(-6.5, -1, 3.6, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+          ctx.beginPath(); ctx.arc(6.5, -1, 3.6, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+          smileMouth(6.2, true);
+          cheek();
+        } else if (kind === 'happy') {
+          roundEye(eyeL, 3.5, 4.4, 0.8, 0, 2.0);
+          roundEye(eyeR, 3.5, 4.4, 0.8, 0, 2.0);
+          smileMouth(4.6, false);
+          cheek();
+        } else {
+          // idle
+          if (blink) {
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(eyeL - 3.5, eyeY); ctx.lineTo(eyeL + 3.5, eyeY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(eyeR - 3.5, eyeY); ctx.lineTo(eyeR + 3.5, eyeY); ctx.stroke();
+          } else {
+            roundEye(eyeL, 3.4, 4.3, 0.8, 0, 2.0);
+            roundEye(eyeR, 3.4, 4.3, 0.8, 0, 2.0);
+          }
+          smileMouth(4.2, false);
+          cheek();
+        }
+        ctx.restore();
+      }
+
+      function drawSlinky() {
+        const nodes = slinky.nodes;
+        if (!nodes.length) return;
+        const n = nodes.length;
+        const dir = slinky.dir || 1;
+
+        // Shadow under the base
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        ctx.beginPath();
+        ctx.ellipse(slinky.x, slinky.y + 4, 23, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Pick the face expression for this moment
+        let face = 'idle';
+        if (slinky.mode === 'hop' && slinky.hop) {
+          const u = clamp(slinky.hop.t / slinky.hop.dur, 0, 1);
+          face = u < ARCH_PHASE ? 'whee' : 'effort';
+        } else if (slinky.compressing || slinky.compression > 0.05) {
+          face = 'focus';
+        } else if (slinky.landTimer > 16) {
+          face = 'land';
+        } else if (slinky.landTimer > 0) {
+          face = 'happy';
+        }
+
+        ctx.save();
+        // High-charge jitter (the coil trembles right before it pops)
+        if (face === 'focus' && slinky.compression > 0.72) {
+          const j = (slinky.compression - 0.72) * 3.2;
+          ctx.translate(rand(-j, j), rand(-j, j) * 0.5);
+        }
+
+        // Coil body: dark outline + pink inner ribbon
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const bodyPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(nodes[0].x, nodes[0].y);
+          for (let i = 1; i < n - 1; i++) {
+            const mx = (nodes[i].x + nodes[i + 1].x) / 2;
+            const my = (nodes[i].y + nodes[i + 1].y) / 2;
+            ctx.quadraticCurveTo(nodes[i].x, nodes[i].y, mx, my);
+          }
+          ctx.lineTo(nodes[n - 1].x, nodes[n - 1].y);
+        };
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 20;
+        bodyPath(); ctx.stroke();
+        const grad = ctx.createLinearGradient(nodes[0].x, nodes[0].y, nodes[n - 1].x, nodes[n - 1].y);
+        grad.addColorStop(0, '#ff8fd0');
+        grad.addColorStop(0.5, '#ff6ac2');
+        grad.addColorStop(1, '#f06ad8');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 14;
+        bodyPath(); ctx.stroke();
+
+        // Coil rings along the body (wide when squished, narrow when stretched into the arch)
+        const baseSpacing = SLINKY_H / (n - 1);
+        for (let i = 0; i < n; i++) {
+          const p = nodes[i];
+          const a = nodes[Math.max(0, i - 1)];
+          const b = nodes[Math.min(n - 1, i + 1)];
+          const ang = Math.atan2(b.y - a.y, b.x - a.x);
+          const span = Math.hypot(b.x - a.x, b.y - a.y) / ((i === 0 || i === n - 1) ? 1 : 2);
+          const stretch = clamp(span / baseSpacing, 0.35, 3.2);
+          const rx = clamp(SLINKY_W * (1.26 - 0.30 * (stretch - 1)), 8.5, 21);
+          const ry = clamp(span * 1.0, 1.9, 6.0); // thin stacked coils when squished, wide loops when stretched
+          const hue = (295 + (i / (n - 1)) * 80) % 360;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(ang + Math.PI / 2);
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.fillStyle = `hsla(${hue}, 85%, 70%, 0.6)`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // front shine
+          ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(-rx * 0.2, -ry * 0.1, rx * 0.45, ry * 0.42, 0, Math.PI * 1.05, Math.PI * 1.85);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // End caps (bottom and top of the coil)
+        function endCap(p, q, tint) {
+          const ang = Math.atan2(p.y - q.y, p.x - q.x);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(ang);
+          ctx.fillStyle = tint;
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 7, SLINKY_W * 0.92, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        // Only the bottom end gets a cap; the top stays open so the face reads clearly.
+        endCap(nodes[n - 1], nodes[n - 2], '#e86ad8');
+
+        // Apex of the coil: top of the standing coil, or crown of the arch
+        let fi = 0;
+        for (let i = 1; i < n; i++) {
+          if (nodes[i].y < nodes[fi].y) fi = i;
+        }
+        const fnode = nodes[fi];
+        drawFace(fnode.x, fnode.y - 1, face, dir, slinky.compression, slinky.blink > 0);
+
+        // Speed lines while flying through the air
+        if (slinky.mode === 'hop' && slinky.hop) {
+          const u = clamp(slinky.hop.t / slinky.hop.dur, 0, 1);
+          const sp = Math.sin(Math.PI * u);
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          for (let k = 0; k < 3; k++) {
+            const oy = -16 + k * 14;
+            const len = 12 + 16 * sp + k * 3;
+            const x0 = fnode.x - dir * (28 + 8 * k);
+            ctx.beginPath();
+            ctx.moveTo(x0, fnode.y + oy);
+            ctx.lineTo(x0 - dir * len, fnode.y + oy + 2 * Math.sin(u * 10 + k));
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        for (const p of particles) {
+          ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function render() {
+        ctx.save();
+        if (shake > 0) {
+          ctx.translate(rand(-shake, shake), rand(-shake, shake));
+          shake *= 0.86;
+          if (shake < 0.3) shake = 0;
+        }
+        clear();
+        for (const c of clouds) drawCloud(c.x, c.y, c.s);
+        drawHills();
+        drawSteps();
+        drawWave();
+        drawStars();
+        drawParticles();
+        drawSlinky();
+        ctx.restore();
+      }
+
+      function loop() {
+        tick();
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Boot
+      leaderboard = loadLeaderboard();
+      makeClouds();
+      makeSteps();
+      placeSlinkyOnStart();
+      seedStars();
+      updateUI();
+      showStart();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
