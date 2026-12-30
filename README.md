@@ -59,6 +59,7 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 | --- | --- | --- |
 | 🛡️ **Wave Shield** | 3 | Extra life: the first wave that hits you in a run pops the shield instead of ending the run. The 🏆 pill shows `🛡️ 1` while a shield is active. |
 | ⚡ **Super Spring** | Lv 1: 3 · Lv 2: 5 | Higher, further jumps. Full-squish jumps reach 4 stairs down at Lv 1 and 5 at Lv 2 (up-stairs: up to 3), with a taller, longer arch. |
+| 💨 **Quick Spring** | Lv 1: 2 · Lv 2: 4 · Lv 3: 6 | Springs and unsprings much faster: charge builds quicker (Lv 3 fills in ~0.11 s instead of ~0.5 s) and each arch/flip finishes sooner (Lv 3 is ~2.35× faster), plus the landing wobble settles faster. |
 - **"Infinite" stairs** – a fixed pool of 18 stairs is recycled as it leaves the
   screen, so the staircase looks endless but is not actually infinite.
 
@@ -108,6 +109,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.0` | First GitHub version: standing spring coil, arch + flip hops, charge-based jump power, animated faces, one-stair wave hazard, timer and top-3 leaderboard. |
 | `v1.1` | Adds the trophy counter (🏆 pill in the top bar, increments on every win and is saved in `localStorage`). |
 | `v1.2` | Adds the Upgrades shop: spend trophies on **Wave Shield** (extra life, 3 trophies) and **Super Spring** (higher/further jumps, Lv 1 = 3 / Lv 2 = 5 trophies). |
+| `v1.3` | Adds the third upgrade, **Quick Spring** (3 levels, costs 2 / 4 / 6): faster charge-up, faster arch/flip hops and faster spring-back. |
 
 ## Tuning cheat sheet
 
@@ -119,6 +121,7 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `CHARGE_RATE` – how fast holding builds jump power (~0.5 s to full)
 - `WAVE_INTERVAL`, `WAVE_SPEED`, `WAVE_HOLD`, `WAVE_FADE` – wave timing
 - `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
+- `QUICK_CHARGE_MUL`, `QUICK_HOP_MUL` – Quick Spring speed multipliers per level
 - Jump count formula in `beginHop()` – `1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))` stairs down
 - `h1` in `beginHop()` – height of the arch (boosted by Super Spring)
 - Spring constants in `tick()` – `heightV`/`leanV` lines control the squish and wobble
