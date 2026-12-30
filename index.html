@@ -281,16 +281,17 @@
         { world: 1, name: 'Boss: Storm Staircase', theme: 'storm', boss: true, goal: 0, reward: BOSS_REWARD, hazards: ['wave', 'tornado', 'fire'], rate: 1,
           desc: 'Rebirth bonus! Fly the sky ship and dodge everything the storm boss throws until his storm runs out.' },
         // ----- WORLD 2: Upstairs (unlocked by beating the World 1 boss 3 times) -----
-        { world: 2, up: true, name: 'Upstairs Landing', theme: 'cozy', goal: 30, reward: 3, hazards: ['wave', 'tornado'], rate: 1.25,
-          desc: 'World 2 goes UP the stairs! Hold Up / Space to climb; hazards come faster.' },
-        { world: 2, up: true, name: 'Hallway Heights', theme: 'hallway', goal: 40, reward: 4, hazards: ['wave', 'tornado', 'fire'], rate: 1.4,
-          desc: 'Climb past the doors while waves, tornadoes and fire chase you uphill.' },
-        { world: 2, up: true, name: 'Attic Ascent', theme: 'attic', goal: 52, reward: 5, hazards: ['wave', 'tornado', 'fire'], rate: 1.55,
-          desc: 'Higher and higher into the rafters: every hazard, even faster.' },
-        { world: 2, up: true, name: 'Cellar Climb', theme: 'cellar', goal: 64, reward: 6, hazards: ['wave', 'tornado', 'fire'], rate: 1.75,
-          desc: 'A long climb out of the stone cellar with relentless hazards.' },
-        { world: 2, up: true, name: 'Grand Upturn', theme: 'grand', runner: true, goal: 78, reward: 7, hazards: ['wave', 'tornado', 'fire'], rate: 1.9,
-          desc: 'The crimson runner leads up to the roof: the hardest stair level yet.' },
+        // Brand-new places to climb, longer than any World 1 level (40 to 110 stairs UP).
+        { world: 2, up: true, name: 'Tower Climb', theme: 'tower', goal: 40, reward: 4, hazards: ['wave', 'tornado'], rate: 1.2,
+          desc: 'World 2 goes UP the stairs! Climb the moonlit tower past glowing torches.' },
+        { world: 2, up: true, name: 'Library Ascent', theme: 'library', goal: 56, reward: 6, hazards: ['wave', 'tornado', 'fire'], rate: 1.35,
+          desc: 'Up through towering bookshelves while waves, tornadoes and fire chase you.' },
+        { world: 2, up: true, name: 'Observatory Steps', theme: 'observatory', goal: 72, reward: 8, hazards: ['wave', 'tornado', 'fire'], rate: 1.5,
+          desc: 'Climb under the stars and the giant telescope: every hazard, faster.' },
+        { world: 2, up: true, name: 'Crystal Cavern', theme: 'cave', goal: 90, reward: 10, hazards: ['wave', 'tornado', 'fire'], rate: 1.7,
+          desc: 'A long glowing climb through crystals with relentless hazards.' },
+        { world: 2, up: true, name: 'Cloudtop Palace', theme: 'cloudtop', runner: true, goal: 110, reward: 12, hazards: ['wave', 'tornado', 'fire'], rate: 1.9,
+          desc: 'The longest climb of all: up the golden carpet to the sunrise palace.' },
         // World 2 boss: needs 5 rebirths + 30 total trophies (and World 2 unlocked).
         { world: 2, name: 'Boss: Storm Summit', theme: 'storm', boss: true, hardBoss: true, goal: 0, reward: BOSS2_REWARD, hazards: ['wave', 'tornado', 'fire'], rate: 1,
           desc: 'World 2 boss! Needs 5 rebirths and 30 total trophies. Faster, longer fight for 25 trophies (× multiplier).' }
@@ -321,8 +322,8 @@
       // costs[i] = trophy price of level i+1 (so the array length is the max level).
       const UPGRADES = [
         {
-          id: 'shield', icon: '🛡️', name: 'Wave Shield', costs: [3],
-          desc: 'Extra life: blocks the first hazard hit of each run.'
+          id: 'shield', icon: '🛡️', name: 'Wave Shield', costs: [3, 5, 7],
+          desc: 'Blocks a hazard or boss hit, plus one more shield per level (up to 3 per run).'
         },
         {
           id: 'spring', icon: '⚡', name: 'Super Spring',
@@ -333,8 +334,18 @@
           id: 'quick', icon: '💨', name: 'Quick Spring',
           costs: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20], // 10 levels, each costs 2 more trophies
           desc: 'Springs and unsprings faster, 10 levels! Soon charges instantly and flips super fast.'
+        },
+        {
+          id: 'tip', icon: '💰', name: 'Tip Jar', costs: [4, 6, 8],
+          desc: 'Every win pays +1 extra trophy per level, before your rebirth multiplier (Lv 3 = +3).'
+        },
+        {
+          id: 'chill', icon: '🕰️', name: 'Slow-Mo Clock', costs: [5, 7, 9, 11, 13],
+          desc: 'Hazards appear and move 8% slower per level (Lv 5 = 40% slower), and boss attacks slow down too.'
         }
       ];
+      // Slow-Mo Clock: multiplies hazard speed / spawn rate (and slows boss attacks).
+      function chillRate(lv) { return 1 - 0.08 * lv; } // Lv 0 = 1.0 ... Lv 5 = 0.6
       // Quick Spring: faster charge and faster arch/flip hops as it levels up (levels 1-10).
       function quickChargeMul(lv) { return Math.min(11.8, 1 + 1.2 * lv); } // Lv 10: full charge in ~3 frames
       function quickHopMul(lv) { return Math.min(4.6, 1 + 0.45 * lv); }     // Lv 10: hops ~4.6x faster
@@ -361,7 +372,7 @@
       let runTime = 0;               // seconds elapsed in the current run
       let leaderboards = {};         // level index -> sorted best times (seconds), max LB_SIZE per level
       let trophies = 0;              // spendable trophy balance (earned by winning, spent in the shop)
-      let upgrades = { shield: 0, spring: 0, quick: 0 }; // owned upgrade levels (saved in localStorage)
+      let upgrades = { shield: 0, spring: 0, quick: 0, tip: 0, chill: 0 }; // owned upgrade levels (saved in localStorage)
       let shieldLeft = 0;            // shields left for the current run
       let shopOpen = false;          // upgrades menu open (pauses the run)
       let levelsOpen = false;        // level menu open (pauses the run)
@@ -669,8 +680,10 @@
       function trophyMultiplier() { return rebirths + 1; }
       // Rebirth 1 needs 10 trophies earned in total, rebirth 2 needs 20, rebirth 3 needs 30, ...
       function rebirthNeed() { return 10 * (rebirths + 1); }
-      // Trophies a level actually pays out right now (base reward × rebirth multiplier).
-      function rewardFor(i) { return (LEVELS[i] ? LEVELS[i].reward : 0) * trophyMultiplier(); }
+      // Trophies a level actually pays out right now: (base reward + Tip Jar bonus) × rebirth multiplier.
+      function rewardFor(i) { return ((LEVELS[i] ? LEVELS[i].reward : 0) + (upgrades.tip || 0)) * trophyMultiplier(); }
+      // Fresh, all-zero upgrade set (used when rebirthing).
+      function emptyUpgrades() { const o = {}; for (const u of UPGRADES) o[u.id] = 0; return o; }
       // World 1 boss: 1 rebirth. World 2 (Upstairs): beat the World 1 boss 3 times; its boss
       // then needs 5 rebirths and 30 trophies earned in total.
       function bossUnlocked() { return rebirths >= 1; }
@@ -819,7 +832,7 @@
         rebirths += times;
         // Rebirth resets everything you own: trophies, upgrades and level progress.
         trophies = 0;
-        upgrades = { shield: 0, spring: 0, quick: 0 };
+        upgrades = emptyUpgrades();
         worldUnlocked = [1, 1];
         levelIndex = 0;
         levelMenuWorld = 1;
@@ -1458,7 +1471,7 @@
       function resetHazards() {
         hazards = [];
         const L = currentLevel();
-        const rate = L.rate || 1;
+        const rate = (L.rate || 1) * chillRate(upgrades.chill || 0); // Slow-Mo Clock slows hazards + spawn rate
         for (const t of Object.keys(HAZARD_BASE)) {
           hazardTimers[t] = L.hazards.includes(t) ? Math.round(HAZARD_BASE[t].interval / rate) : Infinity;
         }
@@ -1484,7 +1497,7 @@
       function updateHazards() {
         if (!started || gameOver) return;
         const L = currentLevel();
-        const rate = L.rate || 1;
+        const rate = (L.rate || 1) * chillRate(upgrades.chill || 0); // Slow-Mo Clock slows hazards + spawn rate
 
         // Count down each hazard timer and spawn when it hits zero.
         for (const t of L.hazards) {
@@ -1589,7 +1602,8 @@
       function throwBossProjectile(type, spread) {
         const sx = boss.x - 52, sy = boss.y + 40; // mouth / hand area
         const ang = Math.atan2(ship.y - sy, ship.x - sx) + (spread || 0);
-        const speed = (type === 'fire' ? 5.0 : type === 'tornado' ? 3.4 : 4.5) + Math.min(1.2, rebirths * 0.2) + (boss.hard ? 0.6 : 0);
+        const slow = chillRate(upgrades.chill || 0); // Slow-Mo Clock slows boss projectiles too
+        const speed = ((type === 'fire' ? 5.0 : type === 'tornado' ? 3.4 : 4.5) + Math.min(1.2, rebirths * 0.2) + (boss.hard ? 0.6 : 0)) * slow;
         boss.projectiles.push({
           type: type,
           x: sx, y: sy,
@@ -1648,7 +1662,8 @@
           }
           boss.volley++;
           boss.flash = 12;
-          boss.throwTimer = Math.max(boss.hard ? 26 : 30, Math.round((boss.hard ? 52 : 62) - prog * 26 - Math.min(14, rebirths * 3)));
+          const gap = Math.max(boss.hard ? 26 : 30, Math.round((boss.hard ? 52 : 62) - prog * 26 - Math.min(14, rebirths * 3)));
+          boss.throwTimer = Math.round(gap / chillRate(upgrades.chill || 0)); // Slow-Mo Clock = longer gaps between throws
         }
 
         // --- Projectiles fly, leave the screen, or hit the ship ---
@@ -2056,7 +2071,375 @@
         else if (theme === 'attic') drawAttic();
         else if (theme === 'cellar') drawCellar();
         else if (theme === 'grand') drawGrand();
+        else if (theme === 'tower') drawTower();
+        else if (theme === 'library') drawLibrary();
+        else if (theme === 'observatory') drawObservatory();
+        else if (theme === 'cave') drawCave();
+        else if (theme === 'cloudtop') drawCloudtop();
         else drawHouse(); // cozy stairwell
+      }
+
+      // ================= World 2 backdrops (Upstairs): brand-new places =================
+
+      // World 2 - Level 1: Tower Climb. Moonlit round stone tower with arched windows and glowing torches.
+      function drawTower() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#34386a'); g.addColorStop(0.55, '#282b55'); g.addColorStop(1, '#1b1d3c');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // stone courses
+        const bh = 46, bw = 96;
+        for (let r = 0; r < 13; r++) {
+          const y = 26 + r * bh;
+          const off = (r % 2) * (bw / 2);
+          for (let x = -bw + off; x < W + bw; x += bw) {
+            const hsh = Math.abs(Math.sin((r * 12.9898 + (x + 900) * 78.233)) * 43758.5453) % 1;
+            if (hsh > 0.62) { ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(x + 3, y + 3, bw - 6, bh - 6); }
+            else if (hsh < 0.3) { ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(x + 3, y + 3, bw - 6, bh - 6); }
+            ctx.strokeStyle = 'rgba(12,12,32,0.55)'; ctx.lineWidth = 2.5;
+            ctx.strokeRect(x, y, bw, bh);
+            ctx.strokeStyle = 'rgba(190,200,255,0.10)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(x + 5, y + 5); ctx.lineTo(x + bw - 5, y + 5); ctx.stroke();
+          }
+        }
+        // moonlight wash
+        const moon = ctx.createRadialGradient(500, 0, 30, 500, 40, 560);
+        moon.addColorStop(0, 'rgba(160,190,255,0.22)'); moon.addColorStop(1, 'rgba(160,190,255,0)');
+        ctx.fillStyle = moon; ctx.fillRect(0, 0, W, H);
+
+        // arched slit windows with night sky + moon + stars
+        const window_ = (wx, wy, ww, wh) => {
+          ctx.save();
+          const r = ww / 2;
+          ctx.beginPath();
+          ctx.moveTo(wx, wy + wh); ctx.lineTo(wx, wy + r);
+          ctx.arc(wx + r, wy + r, r, Math.PI, 0);
+          ctx.lineTo(wx + ww, wy + wh); ctx.closePath();
+          const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+          sky.addColorStop(0, '#0d1338'); sky.addColorStop(1, '#2b3f7a');
+          ctx.fillStyle = sky; ctx.fill();
+          ctx.save(); ctx.clip();
+          ctx.fillStyle = '#fff6c9';
+          ctx.beginPath(); ctx.arc(wx + ww * 0.62, wy + r + 22, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0d1338';
+          ctx.beginPath(); ctx.arc(wx + ww * 0.62 - 5, wy + r + 18, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          for (const [sx, sy, sr] of [[0.25, 0.42, 1.8], [0.7, 0.8, 1.5], [0.35, 0.86, 1.6], [0.8, 0.34, 1.4], [0.2, 0.66, 1.3]]) {
+            ctx.beginPath(); ctx.arc(wx + ww * sx, wy + wh * sy, sr, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+          ctx.strokeStyle = '#0e1026'; ctx.lineWidth = 5; ctx.stroke();
+          ctx.strokeStyle = '#5b6398'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(wx + r, wy + 4); ctx.lineTo(wx + r, wy + wh); ctx.stroke();
+          ctx.fillStyle = '#4a4f84'; ctx.strokeStyle = '#0e1026'; ctx.lineWidth = 3;
+          roundRect(wx - 9, wy + wh + 2, ww + 18, 11, 4, true, true);
+          ctx.restore();
+        };
+        window_(140, 96, 62, 150);
+        window_(770, 90, 62, 150);
+
+        // wall torches
+        const torch = (tx, ty) => {
+          const glow = ctx.createRadialGradient(tx, ty - 26, 6, tx, ty - 26, 92);
+          glow.addColorStop(0, 'rgba(255,190,90,0.5)'); glow.addColorStop(1, 'rgba(255,190,90,0)');
+          ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(tx, ty - 26, 92, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#3c2a1a'; ctx.strokeStyle = '#120c08'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(tx - 9, ty); ctx.lineTo(tx + 9, ty); ctx.lineTo(tx + 5, ty + 26); ctx.lineTo(tx - 5, ty + 26); ctx.closePath(); ctx.fill(); ctx.stroke();
+          const fl = Math.sin(performance.now() * 0.02 + tx) * 3;
+          ctx.fillStyle = '#ff8c2e'; ctx.strokeStyle = '#120c08'; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(tx - 11, ty); ctx.quadraticCurveTo(tx - 13, ty - 20, tx + fl, ty - 40 - fl);
+          ctx.quadraticCurveTo(tx + 13, ty - 20, tx + 11, ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffe15a';
+          ctx.beginPath();
+          ctx.moveTo(tx - 5, ty); ctx.quadraticCurveTo(tx - 6, ty - 12, tx + fl * 0.4, ty - 24);
+          ctx.quadraticCurveTo(tx + 6, ty - 12, tx + 5, ty); ctx.closePath(); ctx.fill();
+        };
+        torch(320, 198);
+        torch(640, 198);
+
+        // hanging star banner
+        ctx.fillStyle = '#2f4bb0'; ctx.strokeStyle = '#0e1026'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(425, 74); ctx.lineTo(535, 74); ctx.lineTo(535, 178); ctx.lineTo(480, 156); ctx.lineTo(425, 178); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e9c15a';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const rr = i % 2 === 0 ? 17 : 7.5; ctx.lineTo(480 + Math.cos(a) * rr, 112 + Math.sin(a) * rr); }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#3c2a1a'; ctx.strokeStyle = '#0e1026'; ctx.lineWidth = 3;
+        roundRect(412, 66, 136, 10, 5, true, true);
+
+        // low mist
+        const mist = ctx.createLinearGradient(0, H - 150, 0, H);
+        mist.addColorStop(0, 'rgba(30,34,70,0)'); mist.addColorStop(1, 'rgba(20,22,52,0.8)');
+        ctx.fillStyle = mist; ctx.fillRect(0, H - 150, W, 150);
+      }
+
+      // World 2 - Level 2: Library Ascent. Towering bookshelves, a rolling ladder and a sunset window.
+      function drawLibrary() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#2b5244'); g.addColorStop(1, '#16302a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(233,193,90,0.10)'; ctx.lineWidth = 2;
+        for (let x = 0; x < W; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+
+        const bookColors = ['#c0392b', '#d6892e', '#e9c15a', '#3d8b6d', '#2f6f9e', '#7a4b9e', '#c2537e', '#e6d8b8'];
+        const bookshelf = (x, y, w, h, rows) => {
+          ctx.fillStyle = '#3a2515'; ctx.strokeStyle = '#170e07'; ctx.lineWidth = 4;
+          roundRect(x, y, w, h, 6, true, true);
+          const pad = 10, rowH = (h - pad * 0.5) / rows;
+          for (let r = 0; r < rows; r++) {
+            const ry = y + pad + r * rowH - 6;
+            ctx.fillStyle = '#22150b'; ctx.fillRect(x + pad, ry, w - pad * 2, rowH - 8);
+            let bx = x + pad + 4, k = 0;
+            while (bx < x + w - pad - 12) {
+              const hsh = Math.abs(Math.sin((r * 7.13 + k * 3.71 + x * 0.11) * 12.9898) * 43758.5453) % 1;
+              const bw2 = 8 + Math.floor(hsh * 9);
+              const bh2 = (rowH - 14) * (0.62 + ((hsh * 7) % 1) * 0.34);
+              if (hsh > 0.13) {
+                ctx.fillStyle = bookColors[Math.floor(hsh * 977) % bookColors.length];
+                ctx.fillRect(bx, ry + (rowH - 8) - bh2, bw2, bh2);
+                ctx.fillStyle = 'rgba(255,240,200,0.35)';
+                ctx.fillRect(bx + 1, ry + (rowH - 8) - bh2 + 4, bw2 - 2, 2.5);
+              }
+              bx += bw2 + 2; k++;
+            }
+            ctx.fillStyle = '#5a3a20'; ctx.strokeStyle = '#170e07'; ctx.lineWidth = 2.5;
+            roundRect(x + pad - 2, ry + rowH - 10, w - pad * 2 + 4, 8, 3, true, true);
+          }
+        };
+        bookshelf(30, 72, 280, 268, 4);
+        bookshelf(664, 72, 262, 268, 4);
+
+        // arched sunset window
+        const wx = 392, wy = 78, ww = 156, wh = 236, r = ww / 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(wx, wy + wh); ctx.lineTo(wx, wy + r);
+        ctx.arc(wx + r, wy + r, r, Math.PI, 0);
+        ctx.lineTo(wx + ww, wy + wh); ctx.closePath();
+        const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+        sky.addColorStop(0, '#ffd08a'); sky.addColorStop(0.5, '#ff9f6e'); sky.addColorStop(1, '#7a4a7e');
+        ctx.fillStyle = sky; ctx.fill();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle = '#fff0b0'; ctx.beginPath(); ctx.arc(wx + ww * 0.5, wy + wh * 0.55, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7a4a7e';
+        for (const [ox, oy, rr] of [[0, 12, 40], [36, 26, 34], [-40, 30, 36]]) {
+          ctx.beginPath(); ctx.ellipse(wx + ww * 0.5 + ox, wy + wh + oy, rr * 1.5, rr * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = '#e9c15a'; ctx.lineWidth = 6; ctx.stroke();
+        ctx.strokeStyle = '#170e07'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(wx + r, wy + 2); ctx.lineTo(wx + r, wy + wh); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(wx, wy + r + 26); ctx.lineTo(wx + ww, wy + r + 26); ctx.stroke();
+        ctx.fillStyle = '#5a3a20'; ctx.strokeStyle = '#170e07'; ctx.lineWidth = 3;
+        roundRect(wx - 14, wy + wh + 2, ww + 28, 12, 4, true, true);
+        ctx.restore();
+
+        // rolling ladder leaning on the left shelf
+        ctx.save();
+        ctx.translate(330, 316); ctx.rotate(-0.13);
+        ctx.lineCap = 'round';
+        for (const lx of [-16, 16]) {
+          ctx.strokeStyle = '#170e07'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, -216); ctx.stroke();
+          ctx.strokeStyle = '#b07a45'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, -216); ctx.stroke();
+        }
+        for (let y = -30; y > -212; y -= 34) {
+          ctx.strokeStyle = '#170e07'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-16, y); ctx.lineTo(16, y); ctx.stroke();
+          ctx.strokeStyle = '#b07a45'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-16, y); ctx.lineTo(16, y); ctx.stroke();
+        }
+        ctx.restore();
+
+        // hanging green reading lamp (between window and right shelf)
+        ctx.strokeStyle = '#170e07'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(612, 0); ctx.lineTo(612, 42); ctx.stroke();
+        const lampGlow = ctx.createRadialGradient(612, 58, 4, 612, 58, 90);
+        lampGlow.addColorStop(0, 'rgba(255,225,140,0.5)'); lampGlow.addColorStop(1, 'rgba(255,225,140,0)');
+        ctx.fillStyle = lampGlow; ctx.beginPath(); ctx.arc(612, 58, 90, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1f6b4f'; ctx.strokeStyle = '#0c1c14'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(586, 64); ctx.quadraticCurveTo(612, 32, 638, 64); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(612, 65, 5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // World 2 - Level 3: Observatory Steps. Open night sky, dome ribs, a big moon and a brass telescope.
+      function drawObservatory() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#0b1030'); g.addColorStop(0.55, '#1b2752'); g.addColorStop(1, '#2f3f73');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // nebula tints
+        for (const [nx, ny, nr, col] of [[200, 260, 260, 'rgba(120,80,200,0.16)'], [760, 180, 230, 'rgba(60,150,200,0.14)'], [520, 420, 300, 'rgba(200,90,160,0.10)']]) {
+          const ng = ctx.createRadialGradient(nx, ny, 10, nx, ny, nr);
+          ng.addColorStop(0, col); ng.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(nx, ny, nr, 0, Math.PI * 2); ctx.fill();
+        }
+        // twinkling stars
+        const t = performance.now() * 0.002;
+        for (let i = 0; i < 90; i++) {
+          const sx = (i * 197.3 + 31) % W, sy = (i * 113.7 + 17) % (H - 120);
+          const tw = 0.5 + 0.5 * Math.sin(t + i * 1.9);
+          ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.55 * tw) + ')';
+          const sr = 1 + (i % 3 === 0 ? 1.2 : 0.4) * tw;
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+        // constellations
+        const cons = [[[90, 214], [150, 174], [205, 194], [250, 154], [300, 200]], [[690, 254], [740, 214], [800, 236], [850, 184], [905, 219]]];
+        ctx.strokeStyle = 'rgba(180,210,255,0.35)'; ctx.lineWidth = 1.5;
+        for (const c of cons) { ctx.beginPath(); c.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+        ctx.fillStyle = '#fff6c9';
+        for (const c of cons) for (const [x, y] of c) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+
+        // big moon
+        const mx = 470, my = 124, mr = 46;
+        const mg = ctx.createRadialGradient(mx, my, 6, mx, my, 130);
+        mg.addColorStop(0, 'rgba(255,246,201,0.5)'); mg.addColorStop(1, 'rgba(255,246,201,0)');
+        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 130, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff6c9'; ctx.strokeStyle = '#2b2b4a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(200,190,150,0.45)';
+        for (const [ox, oy, rr] of [[-14, -10, 9], [12, 6, 12], [-6, 18, 6], [18, -16, 5]]) { ctx.beginPath(); ctx.arc(mx + ox, my + oy, rr, 0, Math.PI * 2); ctx.fill(); }
+
+        // observatory dome ribs along the top
+        ctx.lineCap = 'round';
+        for (const rx of [120, 480, 840]) {
+          ctx.strokeStyle = '#0c0f22'; ctx.lineWidth = 16;
+          ctx.beginPath(); ctx.arc(rx, 560, 560, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke();
+          ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.arc(rx, 560, 560, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke();
+        }
+
+        // brass telescope on a tripod (right side)
+        ctx.save();
+        ctx.translate(760, 306);
+        ctx.lineCap = 'round';
+        for (const [x1, y1] of [[-66, 96], [66, 96], [4, 102]]) {
+          ctx.strokeStyle = '#150f08'; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x1, y1); ctx.stroke();
+          ctx.strokeStyle = '#8a6a35'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x1, y1); ctx.stroke();
+        }
+        ctx.rotate(-0.72);
+        ctx.fillStyle = '#c9a24a'; ctx.strokeStyle = '#150f08'; ctx.lineWidth = 5;
+        roundRect(-150, -22, 260, 44, 14, true, true);
+        ctx.fillStyle = '#e9c15a';
+        roundRect(-170, -28, 34, 56, 10, true, true);
+        ctx.fillStyle = '#1c2547';
+        roundRect(96, -28, 34, 56, 8, true, true);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        roundRect(-110, -16, 180, 8, 4, true, false);
+        ctx.restore();
+
+        // stone parapet along the bottom
+        ctx.fillStyle = 'rgba(12,16,38,0.85)'; ctx.fillRect(0, H - 60, W, 60);
+        ctx.fillStyle = 'rgba(120,140,200,0.25)'; ctx.fillRect(0, H - 60, W, 4);
+      }
+
+      // World 2 - Level 4: Crystal Cavern. Dark cave, stalactites and glowing crystals.
+      function drawCave() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#16232f'); g.addColorStop(0.55, '#1f3342'); g.addColorStop(1, '#122030');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // rock strata
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 2;
+        for (let i = 0; i < 9; i++) {
+          ctx.beginPath(); ctx.moveTo(0, 80 + i * 58);
+          ctx.bezierCurveTo(240, 64 + i * 58, 520, 100 + i * 58, 760, 78 + i * 58);
+          ctx.stroke();
+        }
+        // stalactites along the top
+        const stal = (sx, sw, sl) => {
+          ctx.fillStyle = '#0d1822'; ctx.strokeStyle = '#060d14'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx + sw, 0); ctx.lineTo(sx + sw / 2 + sw * 0.1, sl); ctx.closePath(); ctx.fill(); ctx.stroke();
+        };
+        stal(40, 60, 120); stal(150, 44, 80); stal(250, 70, 150); stal(360, 40, 70); stal(470, 56, 110); stal(600, 66, 135); stal(720, 46, 86); stal(830, 70, 140); stal(900, 40, 60);
+        // glowing crystal clusters
+        const crystal = (cx, cy, s, col, col2, glowCol) => {
+          const gl = ctx.createRadialGradient(cx, cy - 20 * s, 4, cx, cy - 20 * s, 100 * s);
+          gl.addColorStop(0, glowCol); gl.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy - 20 * s, 100 * s, 0, Math.PI * 2); ctx.fill();
+          const shard = (ox, w, h, lean) => {
+            ctx.fillStyle = col; ctx.strokeStyle = '#081018'; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cx + ox - w, cy); ctx.lineTo(cx + ox + lean - w * 0.25, cy - h * 0.78);
+            ctx.lineTo(cx + ox + lean, cy - h); ctx.lineTo(cx + ox + lean + w * 0.25, cy - h * 0.78);
+            ctx.lineTo(cx + ox + w, cy); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = col2;
+            ctx.beginPath();
+            ctx.moveTo(cx + ox - w * 0.4, cy); ctx.lineTo(cx + ox + lean - w * 0.1, cy - h * 0.82);
+            ctx.lineTo(cx + ox + lean, cy - h * 0.95); ctx.lineTo(cx + ox, cy); ctx.closePath(); ctx.fill();
+          };
+          shard(-14 * s, 12 * s, 52 * s, -9 * s);
+          shard(14 * s, 12 * s, 44 * s, 9 * s);
+          shard(0, 15 * s, 78 * s, 0);
+        };
+        crystal(120, 352, 1.0, '#3fd6e8', 'rgba(200,250,255,0.75)', 'rgba(80,220,255,0.35)');
+        crystal(860, 336, 1.1, '#b07cff', 'rgba(235,215,255,0.75)', 'rgba(170,110,255,0.35)');
+        crystal(300, 248, 0.62, '#ff7ccf', 'rgba(255,220,245,0.75)', 'rgba(255,120,210,0.3)');
+        crystal(664, 232, 0.55, '#6de8c0', 'rgba(220,255,245,0.75)', 'rgba(100,240,190,0.3)');
+        // ground fog
+        const mist = ctx.createLinearGradient(0, H - 130, 0, H);
+        mist.addColorStop(0, 'rgba(20,40,55,0)'); mist.addColorStop(1, 'rgba(10,25,40,0.85)');
+        ctx.fillStyle = mist; ctx.fillRect(0, H - 130, W, 130);
+        // glowing motes
+        for (let i = 0; i < 16; i++) {
+          const mx = (i * 149 + 60) % W, my = 90 + ((i * 83 + 20) % 300);
+          const tw = 0.4 + 0.6 * Math.abs(Math.sin(performance.now() * 0.001 + i));
+          ctx.fillStyle = 'rgba(160,240,255,' + (0.35 * tw) + ')';
+          ctx.beginPath(); ctx.arc(mx, my, 2 + 2 * tw, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // World 2 - Level 5: Cloudtop Palace. Sunrise above the clouds with ivory pillars, a rainbow and gold sparkles.
+      function drawCloudtop() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#6fa4e8'); g.addColorStop(0.45, '#f6a98a'); g.addColorStop(0.75, '#ffd79c'); g.addColorStop(1, '#ffeccb');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // sun with glow
+        const sx = 530, sy = 250;
+        const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 230);
+        sg.addColorStop(0, 'rgba(255,248,200,0.95)'); sg.addColorStop(0.25, 'rgba(255,225,150,0.55)'); sg.addColorStop(1, 'rgba(255,225,150,0)');
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 230, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff6c9'; ctx.beginPath(); ctx.arc(sx, sy, 54, 0, Math.PI * 2); ctx.fill();
+        // soft rainbow arc on the left
+        const rb = ['#ff6b6b', '#ffa94d', '#ffe15a', '#7ed957', '#5bc8ff', '#8f7bff'];
+        ctx.lineWidth = 9;
+        rb.forEach((col, i) => {
+          ctx.strokeStyle = col; ctx.globalAlpha = 0.38;
+          ctx.beginPath(); ctx.arc(190, 500, 320 - i * 9, Math.PI, Math.PI * 1.62); ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+        // clouds
+        const cloud = (cx, cy, s, alpha) => {
+          ctx.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+          for (const [ox, oy, rr] of [[0, 0, 44], [-38, 10, 30], [38, 12, 32], [-6, -18, 28], [58, 22, 22]]) {
+            ctx.beginPath(); ctx.arc(cx + ox * s, cy + oy * s, rr * s, 0, Math.PI * 2); ctx.fill();
+          }
+        };
+        cloud(120, 190, 1.0, 0.85); cloud(790, 150, 1.15, 0.85); cloud(880, 330, 1.25, 0.75); cloud(130, 420, 1.4, 0.8); cloud(380, 96, 0.72, 0.7);
+        // cloud bank along the bottom
+        for (let x = -30; x < W + 60; x += 130) {
+          for (const [ox, oy, rr] of [[0, 0, 64], [56, 16, 48], [-52, 18, 46], [10, -26, 42]]) {
+            ctx.fillStyle = 'rgba(255,252,245,0.94)'; ctx.beginPath(); ctx.arc(x + ox, H - 22 + oy, rr, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // ivory pillars with gold capitals
+        const pillar = (px, pw) => {
+          const pg = ctx.createLinearGradient(px, 0, px + pw, 0);
+          pg.addColorStop(0, '#e8dcc6'); pg.addColorStop(0.5, '#fffaf0'); pg.addColorStop(1, '#cfc0a4');
+          ctx.fillStyle = pg; ctx.strokeStyle = '#7a6b52'; ctx.lineWidth = 3;
+          ctx.fillRect(px, 86, pw, 330); ctx.strokeRect(px, 86, pw, 330);
+          ctx.strokeStyle = 'rgba(120,105,80,0.35)'; ctx.lineWidth = 2;
+          for (let fx = px + 10; fx < px + pw; fx += 10) { ctx.beginPath(); ctx.moveTo(fx, 104); ctx.lineTo(fx, 408); ctx.stroke(); }
+          ctx.fillStyle = '#e9c15a'; ctx.strokeStyle = '#7a5a12'; ctx.lineWidth = 3;
+          roundRect(px - 10, 70, pw + 20, 22, 5, true, true);
+          roundRect(px - 8, 410, pw + 16, 18, 5, true, true);
+        };
+        pillar(26, 44);
+        pillar(890, 44);
+        // golden sparkles
+        for (let i = 0; i < 22; i++) {
+          const px2 = (i * 173 + 40) % W, py2 = 60 + ((i * 91 + 30) % 300);
+          const tw = 0.4 + 0.6 * Math.abs(Math.sin(performance.now() * 0.002 + i * 1.3));
+          ctx.fillStyle = 'rgba(255,246,190,' + (0.55 * tw) + ')';
+          ctx.beginPath(); ctx.arc(px2, py2, 1.5 + 1.6 * tw, 0, Math.PI * 2); ctx.fill();
+        }
       }
 
       // Level 2 - Long Hallway: sage walls, crown molding, doors along the wall and warm sconces.
@@ -2844,6 +3227,32 @@
           mkWood('#e2a777', '#b26c47', '#8e4c32', '#5e2c1d', 'rgba(50,20,10,0.42)'),
           mkWood('#d99d6c', '#a9633f', '#86452c', '#582719', 'rgba(46,18,10,0.42)'),
           mkWood('#eab284', '#b97550', '#96533a', '#653122', 'rgba(54,22,12,0.4)')
+        ],
+        // World 2 stair woods
+        tower: [
+          mkWood('#c9c3da', '#a59dbd', '#8d84a8', '#5f5878', 'rgba(36,28,60,0.42)'),
+          mkWood('#c1bbd4', '#9d95b5', '#857ca0', '#585170', 'rgba(34,26,58,0.42)'),
+          mkWood('#d1cbe1', '#ada6c5', '#958cb0', '#665f80', 'rgba(38,30,64,0.4)')
+        ],
+        library: [
+          mkWood('#e0b88a', '#b8845a', '#98653d', '#6b4526', 'rgba(78,44,18,0.42)'),
+          mkWood('#d8ae7e', '#ae7a50', '#8f5d37', '#633e21', 'rgba(72,40,16,0.42)'),
+          mkWood('#e7c294', '#bf8c62', '#9f6c44', '#72492a', 'rgba(82,48,20,0.4)')
+        ],
+        observatory: [
+          mkWood('#bcd2e6', '#8fa9c4', '#6f89a8', '#465d7a', 'rgba(20,34,60,0.42)'),
+          mkWood('#b3c9df', '#86a0bc', '#6781a0', '#405673', 'rgba(18,30,56,0.42)'),
+          mkWood('#c5daec', '#97b1cb', '#7791b0', '#4c6482', 'rgba(22,36,64,0.4)')
+        ],
+        cave: [
+          mkWood('#b6d6de', '#84b1c0', '#5d8da1', '#3a5e74', 'rgba(12,36,52,0.46)'),
+          mkWood('#aecdd6', '#7ca8b8', '#56859a', '#35576d', 'rgba(10,32,48,0.46)'),
+          mkWood('#bfdee5', '#8cb9c8', '#6595a9', '#40647a', 'rgba(14,38,56,0.44)')
+        ],
+        cloudtop: [
+          mkWood('#fff0c9', '#f0cf96', '#d4ac6c', '#9c7844', 'rgba(118,84,40,0.36)'),
+          mkWood('#f8e8bf', '#e8c68c', '#cba262', '#947040', 'rgba(112,80,38,0.36)'),
+          mkWood('#fff4d4', '#f4d6a0', '#dab476', '#a37f4a', 'rgba(122,88,44,0.34)')
         ]
       };
 
@@ -3486,22 +3895,6 @@
         ctx.restore();
       }
 
-      // World 2 (Upstairs) happens at night: a dusk tint over the room and stairs.
-      function drawDuskTint() {
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, 'rgba(28,22,84,0.38)');
-        g.addColorStop(1, 'rgba(10,8,38,0.55)');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, W, H);
-        // faint moonlit sparkles
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        for (let i = 0; i < 18; i++) {
-          const sx = ((i * 173 + 40) % W), sy = ((i * 97 + 30) % 330);
-          const tw = 1.2 + 0.9 * Math.sin(performance.now() * 0.002 + i * 1.7);
-          ctx.beginPath(); ctx.arc(sx, sy, tw, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-
       function render() {
         ctx.save();
         if (shake > 0) {
@@ -3520,7 +3913,6 @@
           return;
         }
         drawBackdrop();
-        if (currentLevel().world === 2) drawDuskTint();
         drawSteps();
         drawHazards();
         drawStars();

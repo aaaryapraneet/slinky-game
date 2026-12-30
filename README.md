@@ -55,10 +55,12 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   screen, so the staircase looks endless but is not actually infinite.
 - **Levels + two worlds** – the game has two worlds, each with 5 stair levels
   and a boss (see the Levels table below). **World 1 · Downstairs** is the
-  original climb down the house. **World 2 · Upstairs** is the same house at
-  dusk, but you climb **UP** the stairs (hold Space / Arrow Up / Arrow Left /
-  tap to hop up, Arrow Down goes back down), the hazards are faster and every
-  level pays more. Win a level to unlock the next; the win screen lets you
+  original climb down the house. **World 2 · Upstairs** has five different maps
+  (moonlit tower, library, observatory, crystal cavern, cloudtop palace) and is
+  longer and harder: you climb **UP** the stairs (hold Space / Arrow Up / Arrow
+  Left / tap to hop up, Arrow Down goes back down), there are more stairs than
+  any World 1 level, the hazards are faster and every level pays more. Your
+  upgrades carry over from World 1 (and back). Win a level to unlock the next; the win screen lets you
   **RETRY LEVEL** or go to the **NEXT LEVEL ▶**. The 🗺️ **Levels** button (top
   bar, or beside BOING! on the cards) opens the level menu with a tab for each
   world; picking a level starts a fresh run on it. Opening the level or upgrades
@@ -105,7 +107,7 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
     your stair for a while.
   - 🔥 **Fire** – your stair glows and sizzles, then bursts into flames for a
     moment.
-  A shield (see Upgrades) absorbs one hazard hit per run.
+  Shields (see Upgrades) absorb hazard or boss hits — up to 3 per run with Wave Shield Lv 3.
 - **Timer + per-level leaderboards** – a live timer runs in the top bar. **Every
   level has its own top-3 leaderboard** (12 boards: World 1 levels 1–5 + boss,
   World 2 levels 1–5 + boss), so a long level never shares a board with a short
@@ -146,26 +148,32 @@ trophies each time. Boss wins are kept through rebirths.
 
 #### World 2 · Upstairs (unlocked by beating the World 1 boss 3 times)
 
-| Level | Name | Look | Stairs (climb UP ↑) | Trophy reward | Hazards |
+| Level | Name | Brand-new map | Stairs (climb UP ↑) | Trophy reward | Hazards |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Upstairs Landing | Cozy stairwell at dusk (dark tint + moonlit sparkles) | 30 | 🏆 3 | 🌊 wave + 🌪️ tornado, 1.25× faster |
-| 2 | Hallway Heights | Long Hallway at dusk | 40 | 🏆 4 | all three, 1.4× faster |
-| 3 | Attic Ascent | Candlelit Attic at dusk | 52 | 🏆 5 | all three, 1.55× faster |
-| 4 | Cellar Climb | Creaky Cellar at dusk | 64 | 🏆 6 | all three, 1.75× faster |
-| 5 | Grand Upturn | Grand Staircase at dusk (carpet runner) | 78 | 🏆 7 | all three, 1.9× faster |
+| 1 | Tower Climb | Moonlit round stone tower: arched night windows with moon and stars, two glowing wall torches, hanging star banner; lilac-grey stair wood | 40 | 🏆 4 | 🌊 wave + 🌪️ tornado, 1.2× faster |
+| 2 | Library Ascent | Towering library: two tall bookshelves packed with colourful books, a rolling ladder, a sunset arched window and a green reading lamp; oak stairs | 56 | 🏆 6 | all three, 1.35× faster |
+| 3 | Observatory Steps | Open starry night sky with twinkling stars, constellations, a big moon, dark dome ribs and a brass telescope on a tripod; blue-teal stairs | 72 | 🏆 8 | all three, 1.5× faster |
+| 4 | Crystal Cavern | Dark cave with stalactites, glowing crystal clusters (pink, green, cyan, purple) and drifting light motes; teal stone-like stairs | 90 | 🏆 10 | all three, 1.7× faster |
+| 5 | Cloudtop Palace | Sunrise above the clouds: glowing sun, rainbow, floating clouds, ivory pillars with gold capitals and golden sparkles; crimson-runner stairs with gold braid | 110 | 🏆 12 | all three, 1.9× faster |
 | 👹 Boss | **Boss: Storm Summit** (needs 5 rebirths + 30 total trophies) | Stormy sky arena, sky-ship flight | Boss fight (~25 s, survive) | 🏆 25 (× multiplier) | faster, more projectiles per volley |
 
-In World 2 the stairs scroll the other way: your slinky starts near the bottom
-and the goal is **above** you, so uphill hops cover fewer stairs per jump — it's
-a lot harder than going down.
+World 2 has its own set of maps — none of them reuse a World 1 room — and every
+World 2 level is **longer than any World 1 level** (40 → 110 stairs). In World 2
+the stairs also scroll the other way: your slinky starts near the bottom and the
+goal is **above** you, so uphill hops cover fewer stairs per jump — it's a lot
+harder than going down. Everything you bought in the shop carries over between
+worlds: your upgrades (and trophies/rebirths/boss wins) are shared by both
+worlds and are only reset if you rebirth.
 
 ### Upgrades
 
 | Upgrade | Cost (trophies) | What it does |
 | --- | --- | --- |
-| 🛡️ **Wave Shield** | 3 | Extra life: the first hazard (wave, tornado or fire) that hits you in a run pops the shield instead of ending the run. The 🏆 pill shows `🛡️ 1` while a shield is active. |
+| 🛡️ **Wave Shield** | **3 levels**: 3, 5, 7 | Blocks one hazard or boss hit per level: Lv 1 = 1 shield, Lv 2 = 2, Lv 3 = 3 per run. The 🏆 pill shows `🛡️ N` while shields remain. |
 | ⚡ **Super Spring** | **10 levels** — Lv 1: 3, then +2 each level: 3, 5, 7, 9, 11, 13, 15, 17, 19, 21 | Higher, further jumps. Full-squish reach grows smoothly from 3 stairs down / 2 up (Lv 0) to **8 stairs down / 5 up at Lv 10**, with a taller, longer arch. |
 | 💨 **Quick Spring** | **10 levels** — Lv 1: 2, then +2 each level: 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 | Springs and unsprings faster each level: charge builds quicker (about ×2.2 at Lv 1, practically instant by Lv 10) and each arch/flip finishes sooner (up to ~4.6× faster), plus the landing wobble settles faster. |
+| 💰 **Tip Jar** | **3 levels**: 4, 6, 8 | Every win pays +1 extra trophy per level (Lv 3 = +3), added before your rebirth multiplier — bosses included. |
+| 🕰️ **Slow-Mo Clock** | **5 levels**: 5, 7, 9, 11, 13 | Hazards appear and move **8% slower per level** (Lv 5 = 40% slower — longer warnings, longer gaps, slower waves/tornadoes/fire). Boss projectiles fly 8% slower per level and throws have longer gaps. |
 
 ## Project layout
 
@@ -179,7 +187,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v3.5`).
+- **`main`** – the latest stable version (currently `v3.6`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -217,6 +225,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 | `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
+| `v3.6` | **World 2 makeover + new upgrades.** World 2 levels now have five brand-new maps (Tower Climb, Library Ascent, Observatory Steps, Crystal Cavern, Cloudtop Palace) with their own backdrops and stair wood, and longer climbs (40 / 56 / 72 / 90 / 110 stairs) paying more (4–12 trophies). Upgrades carry over between worlds (only a rebirth resets them). New upgrades: 💰 **Tip Jar** (+1 trophy per win per level, before the multiplier) and 🕰️ **Slow-Mo Clock** (hazards & boss attacks 8% slower per level), and 🛡️ **Wave Shield** now has 3 levels (up to 3 shields per run). |
 | `v3.5` | **MAX REBIRTH button + trophies saved again.** A second button beside REBIRTH jumps straight to the highest rebirth count your total trophies allow (tap twice to confirm; the button shows how many rebirths it will do and the multiplier you'll reach). The spendable trophy count is saved between loads again — the v3.4 "reset on load" change was removed. |
 | `v3.4` | **10-level upgrades + session trophy count.** Super Spring and Quick Spring now have **10 levels each, costing 2 more trophies per level** (Super Spring 3→21, Quick Spring 2→20), with their effects scaling smoothly to Lv 10 (up to 8 stairs down / 5 up; instant charge and ~4.6× faster hops). The spendable trophy count was made to reset on every load — **this was reverted in v3.5, so trophies are saved again.** |
 | `v3.3` | **Linear rebirth multiplier.** Trophy rewards now go ×1 → ×2 → ×3 → ×4 → ×5 → ... (+1 per rebirth, forever) instead of doubling (×2, ×4, ×8, ...). Also removed the 12-rebirth load cap so high rebirth counts load exactly as saved. Existing saves keep their rebirth count and simply get the new multiplier. |
@@ -235,7 +244,8 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `SLINKY_H`, `NODE_COUNT` – slinky height / number of coil rings
 - `CHARGE_RATE` – how fast holding builds jump power (~0.5 s to full)
 - `WOOD_SETS` – wooden plank palettes per level theme (3 tones each) used for the recycled stairs
-- `drawBackdrop()` (plus `drawHouse`, `drawHallway`, `drawAttic`, `drawCellar`, `drawGrand`) – per-level background art selected by `LEVELS[i].theme`
+- `drawBackdrop()` – per-level background art selected by `LEVELS[i].theme`: World 1 uses `drawHouse`, `drawHallway`, `drawAttic`, `drawCellar`, `drawGrand`; World 2 uses `drawTower`, `drawLibrary`, `drawObservatory`, `drawCave`, `drawCloudtop`
+- `chillRate(lv)` – Slow-Mo Clock factor (`1 − 0.08 × lv`) applied to hazard rate, boss projectile speed and boss throw gaps; `rewardFor(i)` adds the Tip Jar bonus before multiplying by `trophyMultiplier()`
 - `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
 - `quickChargeMul(lv)`, `quickHopMul(lv)` – Quick Spring charge speed and hop-speed multipliers (levels 0–10)
 - `springDownFactor(lv)`, `springUpFactor(lv)` – Super Spring jump-reach factors (levels 0–10)
