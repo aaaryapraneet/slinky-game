@@ -8,7 +8,11 @@ everything lives in `index.html` (HTML + CSS + JS + Canvas).
 
 ## Play
 
-Open **`index.html`** in any modern browser (Chrome, Edge, Firefox, Safari).
+- **Online (GitHub Pages):** https://aaaryapraneet.github.io/slinky-game/
+- **Locally:** open **`index.html`** in any modern browser (Chrome, Edge, Firefox, Safari).
+
+The online version is published automatically from `main` by GitHub Pages
+(see `DEPLOYING.md`).
 
 ## Controls
 
