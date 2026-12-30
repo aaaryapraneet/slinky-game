@@ -636,7 +636,7 @@
           const r = parseInt(raw.rebirths, 10);
           const lt = parseInt(raw.lifetime, 10);
           const bw = parseInt(raw.bossWins, 10);
-          rebirths = (isFinite(r) && r > 0) ? Math.min(r, 12) : 0;
+          rebirths = (isFinite(r) && r > 0) ? Math.min(r, 1000000) : 0;
           lifetimeTrophies = (isFinite(lt) && lt > 0) ? lt : 0;
           bossWins = (isFinite(bw) && bw > 0) ? Math.min(bw, 999) : 0;
         } catch (e) {
@@ -650,8 +650,9 @@
         try { localStorage.setItem(REBIRTH_KEY, JSON.stringify({ rebirths, lifetime: lifetimeTrophies, bossWins })); } catch (e) { /* storage unavailable */ }
       }
 
-      // Each rebirth doubles the trophies every level pays out (×1, ×2, ×4, ×8...).
-      function trophyMultiplier() { return Math.pow(2, rebirths); }
+      // Rebirths add to the trophy multiplier one step at a time (never exponential):
+      // 0 rebirths = ×1, 1 = ×2, 2 = ×3, 3 = ×4, 4 = ×5, ... and so on forever.
+      function trophyMultiplier() { return rebirths + 1; }
       // Rebirth 1 needs 10 trophies earned in total, rebirth 2 needs 20, rebirth 3 needs 30, ...
       function rebirthNeed() { return 10 * (rebirths + 1); }
       // Trophies a level actually pays out right now (base reward × rebirth multiplier).
@@ -782,7 +783,7 @@
           (can ? ' — ready to rebirth!' : ' for the next rebirth') + '</small>';
         if (can) {
           rebirthBtn.disabled = false;
-          rebirthBtn.textContent = 'REBIRTH → ×' + (mult * 2) + ' 🌀';
+          rebirthBtn.textContent = 'REBIRTH → ×' + (mult + 1) + ' 🌀';
         } else {
           rebirthBtn.disabled = true;
           rebirthBtn.textContent = 'NEED ' + need + ' TOTAL';

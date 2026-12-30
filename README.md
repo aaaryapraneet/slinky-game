@@ -67,9 +67,11 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 - **Rebirth** – the bottom of the Levels menu tracks your *total trophies earned*
   (all-time, never spent). Once you've earned **10 in total** you can **REBIRTH**
   (press the button twice to confirm): it resets everything you own — trophy
-  balance, all upgrades and level progress — and in return **doubles the trophies
-  every level pays out** (×2, then ×4, then ×8, ...) and unlocks the **Boss
-  level**. Each further rebirth needs 10 more total trophies (10, 20, 30, ...).
+  balance, all upgrades and level progress — and in return **adds one to the
+  trophy multiplier** every level pays out: 1 rebirth = ×2, 2 = ×3, 3 = ×4,
+  4 = ×5, and so on **forever** (one step per rebirth, never exponential), and
+  unlocks the **Boss level**. Each further rebirth needs 10 more total trophies
+  (10, 20, 30, ...).
   Rebirths and lifetime trophies are saved in `localStorage`
   (`slinkyStairs.rebirth.v1`); personal best times are kept.
 - **Boss levels** – both worlds end with a sky-ship fight against a storm boss:
@@ -126,7 +128,7 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 | 5 | Grand Staircase | Crimson damask wall with gold lattice, chandelier, arched window with drapes, gilded frames, dark wainscot; mahogany stairs with a crimson-and-gold carpet runner | 84 | 🏆 5 | all three, 1.5× faster |
 | 👹 Boss | **Boss: Storm Staircase** (unlocked by rebirthing) | Stormy sky arena, sky-ship flight | Boss fight (~21 s, survive) | 🏆 10 (× multiplier) | the boss throws 🌊 water, 🔥 fire and 🌪️ tornado projectiles |
 
-All rewards are multiplied by your rebirth multiplier (×1, ×2, ×4, ×8, ...).
+All rewards are multiplied by your rebirth multiplier (×1, ×2, ×3, ×4, ×5, ... — one more per rebirth).
 Win a level to unlock the next one in that world. Beating level 5 clears that
 world's stair levels ("You beat every level!"), and you can keep replaying any
 unlocked level for faster times and trophies. Rebirth resets the stair levels of
@@ -169,7 +171,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v3.2`).
+- **`main`** – the latest stable version (currently `v3.3`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -207,6 +209,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 | `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
+| `v3.3` | **Linear rebirth multiplier.** Trophy rewards now go ×1 → ×2 → ×3 → ×4 → ×5 → ... (+1 per rebirth, forever) instead of doubling (×2, ×4, ×8, ...). Also removed the 12-rebirth load cap so high rebirth counts load exactly as saved. Existing saves keep their rebirth count and simply get the new multiplier. |
 | `v3.2` | **Per-level leaderboards** (each of the 12 levels has its own top-3 board, its own "Best:" pill and a ⏱ best time on its level-menu row) and the **World 2 boss gate is now shown clearly**: the menu row displays "needs 5 rebirths (N/5) + 30 total trophies (M/30)" and the fight stays locked until you have all 5 rebirths (plus 30 total trophies and World 2 open). |
 | `v3.1` | **World 2 · Upstairs + a second boss.** Beat the World 1 boss 3 times to open World 2 (tabs in the Level menu): the same house at dusk, but you climb **up** the stairs (new controls) with faster hazards and bigger rewards. World 2 ends with **Boss: Storm Summit** (unlock: World 2 open + 5 rebirths + 30 total trophies; longer/faster fight, 25 trophies × multiplier). World 1 boss wins are tracked in the menu ("beaten 0/3 for World 2"). |
 | `v3.0` | **Rebirth + Boss level.** Rebirth panel in the Level menu: earn 10 total trophies (then 20, 30, ...) to reset trophies/upgrades/levels and double all trophy rewards (×2, ×4, ×8, ...). Rebirth unlocks the **Boss: Storm Staircase** — a storm-cloud boss (wave + tornado + fire) throws water, fire and tornado projectiles at your sky ship, which you fly with arrows/WASD or by dragging, surviving until its STORM POWER bar empties for 10 trophies × multiplier. |
@@ -228,7 +231,7 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `BOSS_TIME`, `BOSS2_TIME`, `BOSS_REWARD`, `BOSS2_REWARD`, `rebirthNeed()` – boss fight lengths/rewards, and the total trophies needed for the next rebirth (10 × (rebirths + 1))
 - `WORLD2_BOSS_WINS` (3), `WORLD2_BOSS_REBIRTHS` (5), `WORLD2_BOSS_TROPHIES` (30) – what it takes to open World 2 and its boss
 - `LEVELS[i].up` – true for World 2 levels (goal above, hop up); `LEVELS[i].hardBoss` – the World 2 boss
-- `trophyMultiplier()` – `2^rebirths`, the reward multiplier applied to every level's payout
+- `trophyMultiplier()` – `rebirths + 1`, the reward multiplier applied to every level's payout (×1, ×2, ×3, ×4, ...)
 - Jump count formula in `beginHop()` – `1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))` stairs down
 - `h1` in `beginHop()` – height of the arch (boosted by Super Spring)
 - Spring constants in `tick()` – `heightV`/`leanV` lines control the squish and wobble
