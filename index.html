@@ -240,8 +240,8 @@
       const FIRE_SIZZLE = 55;        // frames of "fire about to burst" warning
       const FIRE_BURN = 96;          // frames the stair burns
       const FIRE_FADE = 22;          // frames for the flames to fade away
-      const LB_KEY = 'slinkyStairs.leaderboard.v1'; // localStorage key for the top-3 time leaderboard
-      const LB_SIZE = 3;             // keep best, second and third run times
+      const LB_KEY = 'slinkyStairs.leaderboards.v2'; // per-level top-3 time boards: { levelIndex: [times] }
+      const LB_SIZE = 3;             // keep best, second and third run times per level
       const TROPHY_KEY = 'slinkyStairs.trophies.v1'; // localStorage key for the spendable trophy balance
       const UPG_KEY = 'slinkyStairs.upgrades.v1';    // localStorage key for owned upgrade levels
       const LEVEL_KEY = 'slinkyStairs.levels.v1';    // localStorage key for unlocked / selected level
@@ -347,7 +347,7 @@
       let levelMenuWorld = 1;        // which world tab is showing in the level menu
       let runStart = 0;              // performance.now() when the current run began
       let runTime = 0;               // seconds elapsed in the current run
-      let leaderboard = [];          // sorted best times (seconds), max LB_SIZE entries
+      let leaderboards = {};         // level index -> sorted best times (seconds), max LB_SIZE per level
       let trophies = 0;              // spendable trophy balance (earned by winning, spent in the shop)
       let upgrades = { shield: 0, spring: 0, quick: 0 }; // owned upgrade levels (saved in localStorage)
       let shieldLeft = 0;            // shields left for the current run
@@ -584,23 +584,36 @@
         return t.toFixed(2) + 's';
       }
 
-      function loadLeaderboard() {
+      // Personal top-3 times are kept SEPARATELY for every level (12 boards: World 1 + World 2).
+      function loadLeaderboards() {
+        const out = {};
         try {
-          const raw = localStorage.getItem(LB_KEY);
-          if (!raw) return [];
-          const arr = JSON.parse(raw);
-          if (!Array.isArray(arr)) return [];
-          return arr
-            .filter(n => typeof n === 'number' && isFinite(n) && n > 0)
-            .sort((a, b) => a - b)
-            .slice(0, LB_SIZE);
-        } catch (e) {
-          return [];
-        }
+          const raw = JSON.parse(localStorage.getItem(LB_KEY) || '{}') || {};
+          for (const k of Object.keys(raw)) {
+            const idx = parseInt(k, 10);
+            if (!isFinite(idx) || idx < 0 || idx >= LEVELS.length) continue;
+            const arr = raw[k];
+            if (!Array.isArray(arr)) continue;
+            const times = arr
+              .filter(n => typeof n === 'number' && isFinite(n) && n > 0)
+              .sort((a, b) => a - b)
+              .slice(0, LB_SIZE);
+            if (times.length) out[idx] = times;
+          }
+        } catch (e) { /* ignore bad data */ }
+        return out;
       }
 
-      function saveLeaderboard() {
-        try { localStorage.setItem(LB_KEY, JSON.stringify(leaderboard)); } catch (e) { /* storage unavailable */ }
+      function saveLeaderboards() {
+        try { localStorage.setItem(LB_KEY, JSON.stringify(leaderboards)); } catch (e) { /* storage unavailable */ }
+      }
+
+      // Best times for one level (index into LEVELS), sorted fastest first.
+      function boardFor(i) { return leaderboards[i] || []; }
+
+      function boardTitle(i) {
+        const L = LEVELS[i] || LEVELS[0];
+        return 'WORLD ' + L.world + ' · ' + (L.boss ? 'BOSS' : 'LEVEL ' + (levelPos(i) + 1)) + ' · PERSONAL BEST TIMES';
       }
 
       function loadTrophies() {
@@ -728,12 +741,17 @@
           const haz = L.hazards.map(t => HAZARD_ICON[t]).join(' ');
           const hazNames = L.hazards.join(', ');
           const reward = rewardFor(i);
+          const best = boardFor(i)[0]; // this level's own best time, if any
+          const bestTag = best !== undefined ? ' · ⏱ ' + fmtTime(best) : '';
           let meta;
           if (L.boss) {
-            meta = 'BOSS · 🏆 ' + reward + ' trophies · ' + haz + (L.world === 1 ? ' · beaten ' + Math.min(bossWins, 99) + '/' + WORLD2_BOSS_WINS + ' for World 2' : '');
+            meta = 'BOSS · 🏆 ' + reward + ' trophies · ' + haz + bestTag + (L.world === 1
+              ? ' · beaten ' + Math.min(bossWins, 99) + '/' + WORLD2_BOSS_WINS + ' for World 2'
+              : ' · needs ' + WORLD2_BOSS_REBIRTHS + ' rebirths (' + Math.min(rebirths, WORLD2_BOSS_REBIRTHS) + '/' + WORLD2_BOSS_REBIRTHS + ') + ' +
+                WORLD2_BOSS_TROPHIES + ' total trophies (' + Math.min(lifetimeTrophies, WORLD2_BOSS_TROPHIES) + '/' + WORLD2_BOSS_TROPHIES + ')');
           } else {
             meta = (L.up ? '↑ ' : '') + L.goal + ' stairs · 🏆 ' + reward + (reward === 1 ? ' trophy' : ' trophies') +
-              (mult > 1 ? ' (×' + mult + ')' : '') + ' · ' + haz;
+              (mult > 1 ? ' (×' + mult + ')' : '') + ' · ' + haz + bestTag;
           }
           const numLabel = L.boss ? '<small>BOSS</small>👹' : '<small>LEVEL</small>' + (levelPos(i) + 1);
           html += '<div class="lv-item' + (isCurrent ? ' current' : '') + (locked ? ' locked' : '') + '">' +
@@ -918,11 +936,13 @@
       }
 
       function renderLeaderboard(highlightRank) {
+        // Shows the top-3 board of the CURRENT level (each level has its own board).
         // highlightRank is the 1-based rank of the run just finished (0 / undefined = none)
         const labels = ['1st', '2nd', '3rd'];
-        let html = '<div class="lb-title">PERSONAL BEST TIMES</div>';
+        const board = boardFor(levelIndex);
+        let html = '<div class="lb-title">' + boardTitle(levelIndex) + '</div>';
         for (let i = 0; i < LB_SIZE; i++) {
-          const t = leaderboard[i];
+          const t = board[i];
           if (t === undefined) {
             html += '<div class="lb-row empty"><span class="lb-rank">' + labels[i] +
                     '</span><span class="lb-time">--</span></div>';
@@ -947,7 +967,8 @@
             Math.min(score, goalSteps) + ' / ' + goalSteps;
         }
         timePill.textContent = 'Time: ' + fmtTime(runTime);
-        bestPill.textContent = 'Best: ' + (leaderboard.length ? fmtTime(leaderboard[0]) : '--');
+        const lvlBoard = boardFor(levelIndex);
+        bestPill.textContent = 'Best: ' + (lvlBoard.length ? fmtTime(lvlBoard[0]) : '--');
         trophyPill.textContent = '🏆 ' + trophies +
           (shieldLeft > 0 && started && !gameOver ? '  🛡️ ' + shieldLeft : '');
       }
@@ -997,15 +1018,14 @@
         const L = currentLevel();
         gameOver = true;
         started = false;
-        // Freeze final time and add it to the personal leaderboard.
+        // Freeze final time and add it to THIS LEVEL's personal leaderboard.
         runTime = Math.max(0, (performance.now() - runStart) / 1000);
-        const prevBest = leaderboard.length ? leaderboard[0] : null;
+        const prevList = boardFor(levelIndex);
+        const prevBest = prevList.length ? prevList[0] : null;
         const isNewBest = prevBest === null || runTime < prevBest;
-        leaderboard.push(runTime);
-        leaderboard.sort((a, b) => a - b);
-        leaderboard = leaderboard.slice(0, LB_SIZE);
-        saveLeaderboard();
-        const rank = leaderboard.indexOf(runTime) + 1; // 0 if it didn't make the top 3
+        const nextList = prevList.concat([runTime]).sort((a, b) => a - b).slice(0, LB_SIZE);
+        const rank = nextList.indexOf(runTime) + 1; // 0 if it didn't make the top 3 for this level
+        if (rank > 0) { leaderboards[levelIndex] = nextList; saveLeaderboards(); }
         // Winning pays out this level's reward × rebirth multiplier; every trophy earned
         // also counts towards the lifetime total that fuels the next rebirth.
         const mult = trophyMultiplier();
@@ -3470,7 +3490,7 @@
       }
 
       // Boot
-      leaderboard = loadLeaderboard();
+      leaderboards = loadLeaderboards();
       trophies = loadTrophies();
       upgrades = loadUpgrades();
       loadRebirth();

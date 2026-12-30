@@ -97,9 +97,15 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   - 🔥 **Fire** – your stair glows and sizzles, then bursts into flames for a
     moment.
   A shield (see Upgrades) absorbs one hazard hit per run.
-- **Timer + personal leaderboard** – a live timer runs in the top bar; winning
-  runs are added to your personal top-3 leaderboard, saved in the browser's
-  `localStorage` (`slinkyStairs.leaderboard.v1`). The board is per browser/origin.
+- **Timer + per-level leaderboards** – a live timer runs in the top bar. **Every
+  level has its own top-3 leaderboard** (12 boards: World 1 levels 1–5 + boss,
+  World 2 levels 1–5 + boss), so a long level never shares a board with a short
+  one. The card's leaderboard is titled with the current level (e.g. "WORLD 2 ·
+  LEVEL 3 · PERSONAL BEST TIMES"), the **Best:** pill in the top bar shows the
+  current level's best time, and each row in the Levels menu shows that level's
+  own best time (⏱). Saving a run only updates the board of the level you played.
+  Saved in `localStorage` (`slinkyStairs.leaderboards.v2`) per browser/origin.
+  (The older single shared board `slinkyStairs.leaderboard.v1` is no longer used.)
 - **Trophy counter** – the 🏆 pill in the top bar is your spendable trophy
   balance: each win pays that level's reward (1–5 trophies) and purchases in the
   shop subtract from it. Saved in `localStorage` (`slinkyStairs.trophies.v1`).
@@ -163,7 +169,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v3.1`).
+- **`main`** – the latest stable version (currently `v3.2`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -201,6 +207,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 | `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
+| `v3.2` | **Per-level leaderboards** (each of the 12 levels has its own top-3 board, its own "Best:" pill and a ⏱ best time on its level-menu row) and the **World 2 boss gate is now shown clearly**: the menu row displays "needs 5 rebirths (N/5) + 30 total trophies (M/30)" and the fight stays locked until you have all 5 rebirths (plus 30 total trophies and World 2 open). |
 | `v3.1` | **World 2 · Upstairs + a second boss.** Beat the World 1 boss 3 times to open World 2 (tabs in the Level menu): the same house at dusk, but you climb **up** the stairs (new controls) with faster hazards and bigger rewards. World 2 ends with **Boss: Storm Summit** (unlock: World 2 open + 5 rebirths + 30 total trophies; longer/faster fight, 25 trophies × multiplier). World 1 boss wins are tracked in the menu ("beaten 0/3 for World 2"). |
 | `v3.0` | **Rebirth + Boss level.** Rebirth panel in the Level menu: earn 10 total trophies (then 20, 30, ...) to reset trophies/upgrades/levels and double all trophy rewards (×2, ×4, ×8, ...). Rebirth unlocks the **Boss: Storm Staircase** — a storm-cloud boss (wave + tornado + fire) throws water, fire and tornado projectiles at your sky ship, which you fly with arrows/WASD or by dragging, surviving until its STORM POWER bar empties for 10 trophies × multiplier. |
 
