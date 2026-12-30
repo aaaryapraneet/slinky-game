@@ -62,7 +62,7 @@
     #btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
     #shopBtnCard { display: inline-block; background: #ffe9a8; color: #2b2b2b; border: 3px solid #2b2b2b; border-radius: 14px; padding: 10px 14px; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
     #shopBtnCard:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
-    #hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 14px; color: rgba(43,43,43,.75); font-weight: 700; text-shadow: 0 1px 0 rgba(255,255,255,.7); pointer-events: none; }
+    #hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 14px; color: #fff8e8; font-weight: 800; text-shadow: 0 1px 2px rgba(20,10,0,.9), 0 0 6px rgba(20,10,0,.6); pointer-events: none; }
     @media (max-width: 600px) {
       #wrap { max-width: 100%; max-height: 100%; }
       canvas { border-radius: 0; }
@@ -198,7 +198,6 @@
       let steps = [];
       let stars = [];
       let particles = [];
-      let clouds = [];
       let score = 0;
       let started = false;
       let gameOver = false;
@@ -253,13 +252,6 @@
       const rand = (a, b) => Math.random() * (b - a) + a;
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-      function makeClouds() {
-        clouds = [];
-        for (let i = 0; i < 7; i++) {
-          clouds.push({ x: rand(0, W), y: rand(30, 220), s: rand(0.6, 1.4), speed: rand(0.15, 0.35) });
-        }
-      }
-
       function makeSteps() {
         steps = [];
         for (let i = 0; i < STEP_COUNT; i++) {
@@ -268,8 +260,8 @@
             y: START_Y + i * STEP_H,
             w: STEP_W,
             h: STEP_H,
-            hue: (i * 22) % 360,
-            deco: Math.random() < 0.35,
+            wood: i % 3,                 // wooden plank tone (WOODS palette index)
+            knot: Math.random() < 0.4,   // some boards show a knot in the grain
             index: i // 0-based stair number
           });
         }
@@ -661,7 +653,6 @@
         shake = 0;
         runTime = 0;
         runStart = performance.now();
-        makeClouds();
         makeSteps();
         placeSlinkyOnStart();
         slinky.dir = 1;
@@ -957,8 +948,8 @@
             const nextIndex = rightmost.index + 1;
             s.x = rightmost.x + STEP_W;
             s.y = rightmost.y + STEP_H;
-            s.hue = (nextIndex * 22 + 3600) % 360;
-            s.deco = Math.random() < 0.35;
+            s.wood = nextIndex % 3;
+            s.knot = Math.random() < 0.4;
             s.index = nextIndex;
             rightmost = s;
             if (nextIndex < goalIndex - 1 && Math.random() < 0.55) {
@@ -971,8 +962,8 @@
             if (prevIndex < 0) continue; // don't go below stair 0
             s.x = leftmost.x - STEP_W;
             s.y = leftmost.y - STEP_H;
-            s.hue = (prevIndex * 22 + 3600) % 360;
-            s.deco = Math.random() < 0.35;
+            s.wood = ((prevIndex % 3) + 3) % 3;
+            s.knot = Math.random() < 0.4;
             s.index = prevIndex;
             leftmost = s;
           }
@@ -1089,53 +1080,193 @@
         for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life -= 1; }
         particles = particles.filter(p => p.life > 0);
 
-        for (const cl of clouds) { cl.x -= cl.speed; if (cl.x < -140) { cl.x = W + 140; cl.y = rand(30, 220); } }
-
         // Blink when standing calmly
         slinky.blink -= 1;
         if (slinky.blink <= 0 && Math.random() < 0.012 && slinky.mode === 'idle' && !slinky.compressing) slinky.blink = 14;
       }
 
       // Drawing
-      function clear() {
+      // ---------- House interior backdrop (wallpaper wall, window, frames, clock) ----------
+      function drawHouse() {
+        // Wallpaper wall
         const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#9be7ff');
-        g.addColorStop(0.6, '#d8f8ff');
-        g.addColorStop(1, '#ffeec7');
+        g.addColorStop(0, '#f8ecd6');
+        g.addColorStop(0.6, '#efdabb');
+        g.addColorStop(1, '#e0c49d');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
+
+        // Vertical wallpaper stripes
+        ctx.fillStyle = 'rgba(255,255,255,0.24)';
+        for (let x = 22; x < W; x += 76) ctx.fillRect(x, 0, 30, H);
+
+        // Little diamond motifs between the stripes
+        ctx.fillStyle = 'rgba(190,146,96,0.28)';
+        for (let x = 68; x < W; x += 76) {
+          for (let y = 22; y < H - 130; y += 62) {
+            ctx.beginPath();
+            ctx.moveTo(x, y - 7); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 7, y); ctx.closePath(); ctx.fill();
+          }
+        }
+
+        // Wainscoting (wooden panelling along the lower wall)
+        const wainTop = H - 120;
+        ctx.fillStyle = '#dab888';
+        ctx.fillRect(0, wainTop, W, H - wainTop);
+        ctx.strokeStyle = 'rgba(110,72,36,0.30)';
+        ctx.lineWidth = 2;
+        for (let x = 48; x < W; x += 96) {
+          ctx.strokeRect(x - 30, wainTop + 18, 60, H - wainTop - 44);
+        }
+        // Chair rail
+        ctx.fillStyle = '#c08d57';
+        ctx.fillRect(0, wainTop - 5, W, 9);
+        ctx.fillStyle = 'rgba(90,58,28,0.45)';
+        ctx.fillRect(0, wainTop + 4, W, 2);
+        // Baseboard
+        ctx.fillStyle = '#b9824c';
+        ctx.fillRect(0, H - 18, W, 18);
+        ctx.fillStyle = 'rgba(70,42,18,0.5)';
+        ctx.fillRect(0, H - 18, W, 3);
+
+        // Wall decorations
+        drawWindow(566, 86, 176, 126);
+        drawFrame(84, 92, 112, 80, 'hill');
+        drawFrame(262, 74, 86, 68, 'heart');
+        drawClock(438, 122, 30);
       }
 
-      function drawCloud(x, y, s) {
+      function drawWindow(x, y, w, h) {
         ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(s, s);
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineJoin = 'round';
+        // Glass: a peek of sky outside the house
+        const sky = ctx.createLinearGradient(0, y, 0, y + h);
+        sky.addColorStop(0, '#8fdcff');
+        sky.addColorStop(1, '#dff6ff');
+        ctx.fillStyle = sky;
+        ctx.fillRect(x, y, w, h);
+        // Sun + cloud outside
+        ctx.fillStyle = '#fff2a6';
+        ctx.beginPath(); ctx.arc(x + w - 36, y + 30, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        const cx0 = x + 46, cy0 = y + 90;
+        for (const [ox, oy, r] of [[0, 0, 17], [-16, 6, 12], [16, 6, 13], [2, -10, 12]]) {
+          ctx.beginPath(); ctx.arc(cx0 + ox, cy0 + oy, r, 0, Math.PI * 2); ctx.fill();
+        }
+        // Frame
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x, y, w, h);
+        // Mullions (window bars)
+        ctx.strokeStyle = '#fffaf0';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2); ctx.stroke();
         ctx.strokeStyle = '#2b2b2b';
         ctx.lineWidth = 3;
-        const puff = (px, py, rx, ry) => { ctx.beginPath(); ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); };
-        puff(0, 0, 46, 26); puff(-34, 8, 30, 20); puff(34, 10, 30, 20); puff(-10, -10, 26, 18);
+        // Sill
+        ctx.fillStyle = '#d9a76c';
+        roundRect(x - 16, y + h + 2, w + 32, 13, 5, true, true);
+        // Curtain rod
+        ctx.strokeStyle = '#6b4a2b';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x - 46, y - 20); ctx.lineTo(x + w + 46, y - 20); ctx.stroke();
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.fillStyle = '#d9a76c';
+        ctx.beginPath(); ctx.arc(x - 48, y - 20, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + w + 48, y - 20, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Curtains (left and right drapes pinched in the middle)
+        const drape = (side) => {
+          ctx.save();
+          ctx.translate(side < 0 ? x : x + w, 0);
+          if (side > 0) ctx.scale(-1, 1);
+          ctx.beginPath();
+          ctx.moveTo(-34, y - 16);
+          ctx.lineTo(26, y - 16);
+          ctx.quadraticCurveTo(10, y + h * 0.32, -2, y + h * 0.52);
+          ctx.quadraticCurveTo(12, y + h * 0.74, 24, y + h + 8);
+          ctx.lineTo(-34, y + h + 8);
+          ctx.closePath();
+          ctx.fillStyle = '#d96a5a';
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.lineWidth = 3;
+          ctx.fill(); ctx.stroke();
+          // fold lines
+          ctx.strokeStyle = 'rgba(120,40,30,0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-20, y - 8); ctx.quadraticCurveTo(-16, y + h * 0.45, -24, y + h + 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-4, y - 8); ctx.quadraticCurveTo(-2, y + h * 0.4, -12, y + h + 2); ctx.stroke();
+          ctx.restore();
+        };
+        drape(-1); drape(1);
         ctx.restore();
       }
 
-      function drawHills() {
+      function drawFrame(x, y, w, h, art) {
         ctx.save();
+        // wooden frame
+        ctx.fillStyle = '#a86f3c';
         ctx.strokeStyle = '#2b2b2b';
         ctx.lineWidth = 3;
-        ctx.fillStyle = '#a7e8a0';
-        ctx.beginPath();
-        ctx.moveTo(-10, H + 10); ctx.lineTo(-10, H - 140);
-        ctx.quadraticCurveTo(120, H - 230, 280, H - 150);
-        ctx.quadraticCurveTo(430, H - 260, 620, H - 150);
-        ctx.quadraticCurveTo(780, H - 210, W + 10, H - 140);
-        ctx.lineTo(W + 10, H + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#7ddc86';
-        ctx.beginPath();
-        ctx.moveTo(-10, H + 10); ctx.lineTo(-10, H - 80);
-        ctx.quadraticCurveTo(160, H - 160, 340, H - 90);
-        ctx.quadraticCurveTo(520, H - 170, 740, H - 90);
-        ctx.quadraticCurveTo(860, H - 130, W + 10, H - 90);
-        ctx.lineTo(W + 10, H + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        roundRect(x - 7, y - 7, w + 14, h + 14, 6, true, true);
+        // mat + picture
+        ctx.fillStyle = '#fff8ea';
+        ctx.fillRect(x, y, w, h);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+        if (art === 'hill') {
+          const g = ctx.createLinearGradient(0, y, 0, y + h);
+          g.addColorStop(0, '#9be0ff'); g.addColorStop(1, '#e8f9ff');
+          ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#ffe36e';
+          ctx.beginPath(); ctx.arc(x + w * 0.8, y + h * 0.26, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#8fd98a';
+          ctx.beginPath(); ctx.moveTo(x, y + h); ctx.quadraticCurveTo(x + w * 0.35, y + h * 0.3, x + w * 0.75, y + h); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#6cc978';
+          ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h); ctx.quadraticCurveTo(x + w * 0.72, y + h * 0.4, x + w + 4, y + h); ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillStyle = '#ffe3ec'; ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#ff7d9c';
+          const hx = x + w / 2, hy = y + h / 2, r = Math.min(w, h) * 0.17;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy + r * 1.9);
+          ctx.bezierCurveTo(hx - r * 2.4, hy + r * 0.2, hx - r * 1.2, hy - r * 1.6, hx, hy - r * 0.3);
+          ctx.bezierCurveTo(hx + r * 1.2, hy - r * 1.6, hx + r * 2.4, hy + r * 0.2, hx, hy + r * 1.9);
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+        // nail
+        ctx.fillStyle = '#5a4630';
+        ctx.beginPath(); ctx.arc(x + w / 2, y - 10, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawClock(cx, cy, r) {
+        ctx.save();
+        ctx.fillStyle = '#fff8ea';
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#8a5a2b';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        // hands at about 10:10
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - r * 0.42, cy - r * 0.34); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + r * 0.55, cy - r * 0.30); ctx.stroke();
+        ctx.fillStyle = '#2b2b2b';
+        ctx.beginPath(); ctx.arc(cx, cy, 3.6, 0, Math.PI * 2); ctx.fill();
+        // tick marks
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8);
+          ctx.lineTo(cx + Math.cos(a) * r * 0.94, cy + Math.sin(a) * r * 0.94);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -1253,30 +1384,76 @@
         ctx.restore();
       }
 
+      // Wooden plank palettes (3 slightly different tones, recycled with the stairs)
+      const WOODS = [
+        { treadTop: '#f0c98f', treadBot: '#d09a5c', riserTop: '#b87f47', riserBot: '#7f5229', grain: 'rgba(96,58,24,0.35)' },
+        { treadTop: '#e8bd80', treadBot: '#c78f52', riserTop: '#ad753f', riserBot: '#764b25', grain: 'rgba(90,54,22,0.35)' },
+        { treadTop: '#f4d09a', treadBot: '#d6a367', riserTop: '#c08850', riserBot: '#87592e', grain: 'rgba(104,64,28,0.32)' }
+      ];
+
       function drawSteps() {
         for (const s of steps) {
           if (s.x > W + 160 || s.x + s.w < -160) continue;
-          // Riser
-          ctx.fillStyle = `hsl(${s.hue}, 70%, 58%)`;
+          const wd = WOODS[s.wood || 0] || WOODS[0];
+
+          // Riser: vertical wooden board
+          const rg = ctx.createLinearGradient(0, s.y, 0, s.y + 160);
+          rg.addColorStop(0, wd.riserTop);
+          rg.addColorStop(1, wd.riserBot);
+          ctx.fillStyle = rg;
           ctx.strokeStyle = '#2b2b2b';
           ctx.lineWidth = 3;
           ctx.fillRect(s.x, s.y, s.w, H - s.y + 60);
           ctx.strokeRect(s.x, s.y, s.w, H - s.y + 60);
-          // Tread (top) - slimmer to match shorter steps
-          const g = ctx.createLinearGradient(s.x, s.y - 14, s.x, s.y + 8);
-          g.addColorStop(0, `hsl(${s.hue}, 82%, 74%)`);
-          g.addColorStop(1, `hsl(${s.hue}, 72%, 60%)`);
-          ctx.fillStyle = g;
-          roundRect(s.x - 2, s.y - 12, s.w + 4, 16, 7, true, true);
-          // Shine
-          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(s.x + 10, s.y - 6); ctx.lineTo(s.x + s.w - 18, s.y - 6); ctx.stroke();
-          // Dots
-          if (s.deco) {
-            ctx.fillStyle = 'rgba(255,255,255,0.32)';
-            for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(s.x + 20 + i * 24, s.y + 20 + (i % 2) * 8, 4, 0, Math.PI * 2); ctx.fill(); }
+
+          // Wood grain lines on the riser
+          ctx.strokeStyle = wd.grain;
+          ctx.lineWidth = 2;
+          for (let k = 0; k < 3; k++) {
+            const gx = s.x + 14 + k * 26 + (s.wood || 0) * 4;
+            ctx.beginPath();
+            ctx.moveTo(gx, s.y + 26 + k * 6);
+            ctx.quadraticCurveTo(gx + 9, s.y + 64 + k * 10, gx - 3, s.y + 124 + k * 8);
+            ctx.stroke();
           }
+          // Knot in the grain on some boards
+          if (s.knot) {
+            ctx.fillStyle = wd.grain;
+            ctx.beginPath(); ctx.ellipse(s.x + s.w * 0.74, s.y + 44, 6, 9, 0.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = wd.riserTop;
+            ctx.beginPath(); ctx.ellipse(s.x + s.w * 0.74, s.y + 44, 2.6, 4.6, 0.2, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Shadow just under the tread lip
+          ctx.fillStyle = 'rgba(40,22,8,0.22)';
+          ctx.fillRect(s.x + 2, s.y + 5, s.w - 4, 7);
+
+          // Tread: the top plank with a rounded nosing
+          const tg = ctx.createLinearGradient(s.x, s.y - 13, s.x, s.y + 6);
+          tg.addColorStop(0, wd.treadTop);
+          tg.addColorStop(0.55, wd.treadBot);
+          tg.addColorStop(1, '#a9703e');
+          ctx.fillStyle = tg;
+          ctx.strokeStyle = '#2b2b2b';
+          ctx.lineWidth = 3;
+          roundRect(s.x - 4, s.y - 13, s.w + 8, 19, 8, true, true);
+
+          // Highlight along the top edge of the plank
+          ctx.strokeStyle = 'rgba(255,244,214,0.75)';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(s.x + 12, s.y - 8); ctx.lineTo(s.x + s.w - 16, s.y - 8); ctx.stroke();
+
+          // Plank seams + grain on the tread
+          ctx.strokeStyle = wd.grain;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(s.x + s.w * 0.36, s.y - 6); ctx.lineTo(s.x + s.w * 0.36, s.y + 3); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(s.x + s.w * 0.68, s.y - 6); ctx.lineTo(s.x + s.w * 0.68, s.y + 3); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(s.x + 16, s.y - 1); ctx.quadraticCurveTo(s.x + s.w * 0.25, s.y + 2, s.x + s.w * 0.33, s.y - 1); ctx.stroke();
+
+          // Two little nails on the nosing
+          ctx.fillStyle = '#4a3a2a';
+          for (const nx of [s.x + 10, s.x + s.w - 12]) { ctx.beginPath(); ctx.arc(nx, s.y - 2, 1.8, 0, Math.PI * 2); ctx.fill(); }
 
           // Goal marker on the final step
           if (s.index === goalIndex) {
@@ -1287,8 +1464,12 @@
             ctx.fillStyle = '#ff6b8a';
             ctx.beginPath(); ctx.moveTo(s.x + 60, s.y - 68); ctx.lineTo(s.x + 95, s.y - 56); ctx.lineTo(s.x + 60, s.y - 44); ctx.closePath(); ctx.fill(); ctx.stroke();
             drawTrophy(s.x + 42, s.y - 12);
-            ctx.fillStyle = '#2b2b2b';
+            ctx.fillStyle = '#fff6e0';
+            ctx.strokeStyle = '#2b2b2b';
+            ctx.lineWidth = 3;
             ctx.font = 'bold 12px Trebuchet MS, sans-serif';
+            ctx.lineWidth = 3;
+            ctx.strokeText('GOAL', s.x + 8, s.y - 72);
             ctx.fillText('GOAL', s.x + 8, s.y - 72);
           }
         }
@@ -1602,9 +1783,7 @@
           shake *= 0.86;
           if (shake < 0.3) shake = 0;
         }
-        clear();
-        for (const c of clouds) drawCloud(c.x, c.y, c.s);
-        drawHills();
+        drawHouse();
         drawSteps();
         drawWave();
         drawStars();
@@ -1623,7 +1802,6 @@
       leaderboard = loadLeaderboard();
       trophies = loadTrophies();
       upgrades = loadUpgrades();
-      makeClouds();
       makeSteps();
       placeSlinkyOnStart();
       seedStars();

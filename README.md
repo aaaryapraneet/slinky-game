@@ -27,6 +27,11 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 
 ## Gameplay
 
+- **House theme** – the game is set inside a house: striped wallpaper, wooden
+  wainscoting and baseboard, a curtained window with a peek of sky, framed
+  pictures and a wall clock. The stairs are wooden planks with grain, knots,
+  nailed nosings and a lighter tread edge. The same fixed pool of stairs is
+  recycled as it leaves the screen, so the wooden staircase still looks endless.
 - **Standing spring coil** – the slinky always stands upright, squishes while you
   hold, and wobbles/bounces back upright with springy overshoot when it lands.
 - **Arch-and-flip hop** – on release the trailing end stays planted while the
@@ -110,6 +115,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.1` | Adds the trophy counter (🏆 pill in the top bar, increments on every win and is saved in `localStorage`). |
 | `v1.2` | Adds the Upgrades shop: spend trophies on **Wave Shield** (extra life, 3 trophies) and **Super Spring** (higher/further jumps, Lv 1 = 3 / Lv 2 = 5 trophies). |
 | `v1.3` | Adds the third upgrade, **Quick Spring** (3 levels, costs 2 / 4 / 6): faster charge-up, faster arch/flip hops and faster spring-back. |
+| `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 
 ## Tuning cheat sheet
 
@@ -120,6 +126,7 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `SLINKY_H`, `NODE_COUNT` – slinky height / number of coil rings
 - `CHARGE_RATE` – how fast holding builds jump power (~0.5 s to full)
 - `WAVE_INTERVAL`, `WAVE_SPEED`, `WAVE_HOLD`, `WAVE_FADE` – wave timing
+- `WOODS` – the three wooden plank palettes used for the recycled stairs
 - `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
 - `QUICK_CHARGE_MUL`, `QUICK_HOP_MUL` – Quick Spring speed multipliers per level
 - Jump count formula in `beginHop()` – `1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))` stairs down
