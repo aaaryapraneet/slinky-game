@@ -30,11 +30,14 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 
 ## Gameplay
 
-- **House theme** – the game is set inside a house: striped wallpaper, wooden
-  wainscoting and baseboard, a curtained window with a peek of sky, framed
-  pictures and a wall clock. The stairs are wooden planks with grain, knots,
-  nailed nosings and a lighter tread edge. The same fixed pool of stairs is
-  recycled as it leaves the screen, so the wooden staircase still looks endless.
+- **House theme, one look per level** – every level has its own room backdrop and
+  stair wood: Cozy Stairwell (wallpaper, window, clock, frames), Long Hallway
+  (numbered doors and sconces), Candlelit Attic (rafters, round moonlit window,
+  bare bulb, crates, cobwebs), Creaky Cellar (stone bricks, barred window, jar
+  shelf) and Grand Staircase (crimson-and-gold damask, chandelier, arched window,
+  carpet runner). The stairs are wooden planks with grain, knots and nailed
+  nosings; the same fixed pool of stairs is recycled as it leaves the screen, so
+  the wooden staircase still looks endless.
 - **Standing spring coil** – the slinky always stands upright, squishes while you
   hold, and wobbles/bounces back upright with springy overshoot when it lands.
 - **Arch-and-flip hop** – on release the trailing end stays planted while the
@@ -77,13 +80,13 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
 
 ### Levels
 
-| Level | Name | Stairs | Trophy reward | Hazards |
-| --- | --- | --- | --- | --- |
-| 1 | Cozy Stairwell | 30 | 🏆 1 | 🌊 wave |
-| 2 | Long Hallway | 42 | 🏆 2 | 🌊 wave + 🌪️ tornado |
-| 3 | Candlelit Attic | 54 | 🏆 3 | 🌊 wave + 🌪️ tornado + 🔥 fire |
-| 4 | Creaky Cellar | 68 | 🏆 4 | all three, 1.25× faster |
-| 5 | Grand Staircase | 84 | 🏆 5 | all three, 1.5× faster |
+| Level | Name | Backdrop & look | Stairs | Trophy reward | Hazards |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Cozy Stairwell | Striped wallpaper, curtained window with sky, framed pictures, wall clock; golden wood stairs | 30 | 🏆 1 | 🌊 wave |
+| 2 | Long Hallway | Sage hallway with three numbered paneled doors, brass knobs, warm wall sconces, crown molding; walnut stairs | 42 | 🏆 2 | 🌊 wave + 🌪️ tornado |
+| 3 | Candlelit Attic | Rough plank walls, A-frame rafters and collar beam, round night-sky window with moon, bare hanging bulb, crates, cobwebs; pale pine stairs | 54 | 🏆 3 | 🌊 wave + 🌪️ tornado + 🔥 fire |
+| 4 | Creaky Cellar | Cold stone brick walls, ceiling joists, barred window with a light shaft, shelf of jars, cobweb; dark oak stairs | 68 | 🏆 4 | all three, 1.25× faster |
+| 5 | Grand Staircase | Crimson damask wall with gold lattice, chandelier, arched window with drapes, gilded frames, dark wainscot; mahogany stairs with a crimson-and-gold carpet runner | 84 | 🏆 5 | all three, 1.5× faster |
 
 Win a level to unlock the next one. Beating level 5 clears the game ("You beat
 every level!") and you can keep replaying any unlocked level for faster times
@@ -109,7 +112,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v2.0`).
+- **`main`** – the latest stable version (currently `v2.1`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -146,6 +149,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.3` | Adds the third upgrade, **Quick Spring** (3 levels, costs 2 / 4 / 6): faster charge-up, faster arch/flip hops and faster spring-back. |
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
+| `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
 
 ## Tuning cheat sheet
 
@@ -157,7 +161,8 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `WAVE_SPEED`, `WAVE_HOLD`, `WAVE_FADE`, `TORNADO_SPEED`, `TORNADO_HOLD`, `TORNADO_FADE`, `FIRE_SIZZLE`, `FIRE_BURN`, `FIRE_FADE` – hazard timing
 - `SLINKY_H`, `NODE_COUNT` – slinky height / number of coil rings
 - `CHARGE_RATE` – how fast holding builds jump power (~0.5 s to full)
-- `WOODS` – the three wooden plank palettes used for the recycled stairs
+- `WOOD_SETS` – wooden plank palettes per level theme (3 tones each) used for the recycled stairs
+- `drawBackdrop()` (plus `drawHouse`, `drawHallway`, `drawAttic`, `drawCellar`, `drawGrand`) – per-level background art selected by `LEVELS[i].theme`
 - `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
 - `QUICK_CHARGE_MUL`, `QUICK_HOP_MUL` – Quick Spring speed multipliers per level
 - Jump count formula in `beginHop()` – `1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))` stairs down

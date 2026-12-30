@@ -224,16 +224,16 @@
       // Levels: each one is longer, pays more trophies and adds a hazard to dodge.
       // hazards: which hazards are active; rate: speeds up hazards and their timers.
       const LEVELS = [
-        { name: 'Cozy Stairwell', goal: 30, reward: 1, hazards: ['wave'], rate: 1,
+        { name: 'Cozy Stairwell', theme: 'cozy', goal: 30, reward: 1, hazards: ['wave'], rate: 1,
           desc: 'Dodge the waves as you bounce down.' },
-        { name: 'Long Hallway', goal: 42, reward: 2, hazards: ['wave', 'tornado'], rate: 1,
-          desc: 'A tornado now spins down the stairs too!' },
-        { name: 'Candlelit Attic', goal: 54, reward: 3, hazards: ['wave', 'tornado', 'fire'], rate: 1,
-          desc: 'Burning stairs! Jump off before the fire bursts.' },
-        { name: 'Creaky Cellar', goal: 68, reward: 4, hazards: ['wave', 'tornado', 'fire'], rate: 1.25,
-          desc: 'All three hazards, coming faster on longer stairs.' },
-        { name: 'Grand Staircase', goal: 84, reward: 5, hazards: ['wave', 'tornado', 'fire'], rate: 1.5,
-          desc: 'The final gauntlet: every hazard at top speed.' }
+        { name: 'Long Hallway', theme: 'hallway', goal: 42, reward: 2, hazards: ['wave', 'tornado'], rate: 1,
+          desc: 'Doors line the hallway; a tornado now spins down the stairs too!' },
+        { name: 'Candlelit Attic', theme: 'attic', goal: 54, reward: 3, hazards: ['wave', 'tornado', 'fire'], rate: 1,
+          desc: 'Rough rafters and a bare bulb: jump off before the fire bursts.' },
+        { name: 'Creaky Cellar', theme: 'cellar', goal: 68, reward: 4, hazards: ['wave', 'tornado', 'fire'], rate: 1.25,
+          desc: 'Cold stone walls and a barred window; all three hazards, faster.' },
+        { name: 'Grand Staircase', theme: 'grand', runner: true, goal: 84, reward: 5, hazards: ['wave', 'tornado', 'fire'], rate: 1.5,
+          desc: 'Crimson and gold with a chandelier: every hazard at top speed.' }
       ];
       // Per-hazard timing (frames at 60fps) and warning banner info.
       const HAZARD_BASE = {
@@ -1473,6 +1473,554 @@
         ctx.restore();
       }
 
+      // Pick the backdrop that matches the current level's theme.
+      function drawBackdrop() {
+        const theme = currentLevel().theme || 'cozy';
+        if (theme === 'hallway') drawHallway();
+        else if (theme === 'attic') drawAttic();
+        else if (theme === 'cellar') drawCellar();
+        else if (theme === 'grand') drawGrand();
+        else drawHouse(); // cozy stairwell
+      }
+
+      // Level 2 - Long Hallway: sage walls, crown molding, doors along the wall and warm sconces.
+      function drawDoor(x, y, w, h, num) {
+        ctx.save();
+        // casing
+        ctx.fillStyle = '#f4f0e2';
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 3;
+        roundRect(x - 12, y - 8, w + 24, h + 8, 6, true, true);
+        // door slab
+        const g = ctx.createLinearGradient(x, y, x + w, y);
+        g.addColorStop(0, '#a8743f'); g.addColorStop(0.5, '#c08a52'); g.addColorStop(1, '#a06c3a');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeRect(x, y, w, h);
+        // recessed panels (2 columns x 2 rows)
+        const pw = w / 2 - 22;
+        const rows = [[y + 16, 74], [y + 102, h - 118]];
+        for (const rx of [x + 14, x + w / 2 + 8]) {
+          for (const [ry, rh] of rows) {
+            ctx.fillStyle = 'rgba(255,235,200,0.14)';
+            ctx.fillRect(rx, ry, pw, rh);
+            ctx.strokeStyle = 'rgba(70,42,18,0.6)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(rx, ry, pw, rh);
+            ctx.strokeStyle = 'rgba(255,240,210,0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(rx + 5, ry + 5, pw - 10, rh - 10);
+          }
+        }
+        // brass knob + plate
+        const kx = x + w - 19, ky = y + h * 0.55;
+        ctx.fillStyle = '#c9a24a';
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 2;
+        roundRect(kx - 8, ky - 14, 12, 28, 4, true, true);
+        ctx.fillStyle = '#e9c15a';
+        ctx.strokeStyle = '#5a4212';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(kx - 2, ky, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.beginPath(); ctx.arc(kx - 4.4, ky - 2.6, 2.2, 0, Math.PI * 2); ctx.fill();
+        // number plaque on the casing
+        ctx.fillStyle = '#f4f0e2';
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 2.5;
+        roundRect(x + w / 2 - 15, y - 22, 30, 22, 5, true, true);
+        ctx.fillStyle = '#2b2b2b';
+        ctx.font = 'bold 15px Trebuchet MS, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(num), x + w / 2, y - 5);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+
+      function drawSconce(x, y) {
+        ctx.save();
+        // warm glow on the wall
+        const glow = ctx.createRadialGradient(x, y - 12, 4, x, y - 12, 66);
+        glow.addColorStop(0, 'rgba(255,224,130,0.6)');
+        glow.addColorStop(1, 'rgba(255,224,130,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(x, y - 12, 66, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 3;
+        // brass bracket
+        ctx.fillStyle = '#c9a24a';
+        ctx.beginPath();
+        ctx.moveTo(x - 13, y + 6); ctx.lineTo(x + 13, y + 6); ctx.lineTo(x + 6, y + 19); ctx.lineTo(x - 6, y + 19);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // shade
+        ctx.fillStyle = '#fff3c4';
+        ctx.beginPath();
+        ctx.moveTo(x - 18, y - 12); ctx.lineTo(x + 18, y - 12); ctx.lineTo(x + 10, y + 4); ctx.lineTo(x - 10, y + 4);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // cap
+        ctx.fillStyle = '#e9c15a';
+        roundRect(x - 4, y - 23, 8, 12, 3, true, true);
+        ctx.restore();
+      }
+
+      function drawHallway() {
+        // Upper wall: soft sage with subtle vertical stripes
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#eaf0db');
+        g.addColorStop(0.6, '#d8e3c7');
+        g.addColorStop(1, '#c5d4b1');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        for (let x = 6; x < W; x += 48) ctx.fillRect(x, 28, 18, H);
+        // Crown molding along the top
+        ctx.fillStyle = '#f7f3e6'; ctx.fillRect(0, 0, W, 26);
+        ctx.fillStyle = 'rgba(90,80,60,0.35)'; ctx.fillRect(0, 24, W, 4);
+        // Painted wainscoting
+        const wainTop = H - 112;
+        ctx.fillStyle = '#f1ede1'; ctx.fillRect(0, wainTop, W, H - wainTop);
+        ctx.strokeStyle = 'rgba(120,112,92,0.35)'; ctx.lineWidth = 2;
+        for (let x = 30; x < W; x += 80) ctx.strokeRect(x, wainTop + 18, 58, H - wainTop - 40);
+        ctx.fillStyle = '#cfc7b2'; ctx.fillRect(0, wainTop - 5, W, 9);
+        ctx.fillStyle = 'rgba(90,82,62,0.4)'; ctx.fillRect(0, wainTop + 4, W, 2);
+        ctx.fillStyle = '#b98a55'; ctx.fillRect(0, H - 18, W, 18);
+        ctx.fillStyle = 'rgba(70,42,18,0.5)'; ctx.fillRect(0, H - 18, W, 3);
+
+        // A long row of doors: the hallway
+        drawDoor(72, 98, 132, 214, 1);
+        drawDoor(392, 98, 132, 214, 2);
+        drawDoor(724, 98, 132, 214, 3);
+        // Warm wall sconces between the doors
+        drawSconce(318, 150);
+        drawSconce(648, 150);
+        drawSconce(918, 150);
+      }
+
+      // Level 3 - Candlelit Attic: rough plank wall, A-frame rafters, round night window, bare bulb, crates.
+      function drawCobweb(cx, cy, dx, dy, r) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 1.4;
+        const base = Math.atan2(dy, dx);
+        const spread = 0.30;
+        const rays = [-1.5, -0.5, 0.5, 1.5];
+        for (const k of rays) {
+          const a = base + k * spread;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke();
+        }
+        for (let ring = 1; ring <= 3; ring++) {
+          const rr = r * ring / 3;
+          ctx.beginPath();
+          for (let i = 0; i < rays.length; i++) {
+            const a = base + rays[i] * spread;
+            const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+            if (i === 0) ctx.moveTo(px, py);
+            else {
+              const am = base + (rays[i - 1] + rays[i]) / 2 * spread;
+              ctx.quadraticCurveTo(cx + Math.cos(am) * rr * 0.82, cy + Math.sin(am) * rr * 0.82, px, py);
+            }
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawCrate(x, y, w, h) {
+        ctx.save();
+        const g = ctx.createLinearGradient(0, y, 0, y + h);
+        g.addColorStop(0, '#c9975a'); g.addColorStop(1, '#a5793f');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 3;
+        roundRect(x, y, w, h, 4, true, true);
+        ctx.strokeStyle = 'rgba(80,50,20,0.55)';
+        ctx.lineWidth = 2;
+        for (let yy = y + 10; yy < y + h; yy += 14) { ctx.beginPath(); ctx.moveTo(x + 4, yy); ctx.lineTo(x + w - 4, yy); ctx.stroke(); }
+        ctx.strokeStyle = '#8a6236';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(x + 5, y + 5); ctx.lineTo(x + w - 5, y + h - 5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x + w - 5, y + 5); ctx.lineTo(x + 5, y + h - 5); ctx.stroke();
+        ctx.strokeStyle = '#2b2b2b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
+
+      function drawAttic() {
+        // Rough plank wall
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#d5ab78');
+        g.addColorStop(0.55, '#bd8f5c');
+        g.addColorStop(1, '#a1794b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        for (let x = 0; x < W; x += 64) {
+          ctx.fillStyle = 'rgba(70,42,18,0.28)'; ctx.fillRect(x, 0, 3, H);
+          ctx.fillStyle = 'rgba(255,240,210,0.14)'; ctx.fillRect(x + 3, 0, 2, H);
+          for (let y = 44; y < H; y += 100) {
+            ctx.fillStyle = 'rgba(60,36,14,0.45)';
+            ctx.beginPath();
+            ctx.arc(x + 14, y, 2, 0, Math.PI * 2);
+            ctx.arc(x + 52, Math.min(H - 4, y + 50), 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Dark roof underside in the top corners
+        for (const mirror of [false, true]) {
+          ctx.save();
+          if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(370, 0); ctx.lineTo(0, 156); ctx.closePath();
+          ctx.fillStyle = '#6f4f2e'; ctx.fill();
+          ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(26, 118); ctx.lineTo(300, 10); ctx.stroke();
+          ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(22, 113); ctx.lineTo(296, 5); ctx.stroke();
+          ctx.restore();
+        }
+        // A-frame rafters
+        const beam = (x1, y1, x2, y2) => {
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 20;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.strokeStyle = '#a9763f'; ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,235,200,0.25)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(x1, y1 - 3); ctx.lineTo(x2, y2 - 3); ctx.stroke();
+        };
+        beam(18, 176, 372, 30);
+        beam(942, 176, 588, 30);
+        // Collar tie beam
+        ctx.lineCap = 'butt';
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 22;
+        ctx.beginPath(); ctx.moveTo(286, 66); ctx.lineTo(674, 66); ctx.stroke();
+        ctx.strokeStyle = '#a9763f'; ctx.lineWidth = 16;
+        ctx.beginPath(); ctx.moveTo(286, 66); ctx.lineTo(674, 66); ctx.stroke();
+
+        // Round gable window with a night sky and moon
+        const wx = 532, wy = 122, wr = 30;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.clip();
+        const ng = ctx.createLinearGradient(0, wy - wr, 0, wy + wr);
+        ng.addColorStop(0, '#1f2f55'); ng.addColorStop(1, '#3f5a8c');
+        ctx.fillStyle = ng; ctx.fillRect(wx - wr, wy - wr, wr * 2, wr * 2);
+        ctx.fillStyle = '#fff6c9';
+        ctx.beginPath(); ctx.arc(wx + 8, wy - 5, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1f2f55';
+        ctx.beginPath(); ctx.arc(wx + 3, wy - 8, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        for (const [sx, sy, sr] of [[-14, -10, 1.6], [-8, 6, 1.2], [-16, 10, 1.8], [14, 12, 1.4], [2, -18, 1.3]]) {
+          ctx.beginPath(); ctx.arc(wx + sx, wy + sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#e6d3b0'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(wx - wr, wy); ctx.lineTo(wx + wr, wy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(wx, wy - wr); ctx.lineTo(wx, wy + wr); ctx.stroke();
+
+        // Hanging bare light bulb
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(420, 70); ctx.lineTo(420, 170); ctx.stroke();
+        const glow = ctx.createRadialGradient(420, 188, 4, 420, 188, 70);
+        glow.addColorStop(0, 'rgba(255,230,140,0.65)'); glow.addColorStop(1, 'rgba(255,230,140,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(420, 188, 70, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#5a5145'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2.5;
+        roundRect(410, 170, 20, 12, 3, true, true);
+        ctx.fillStyle = '#fff4b8';
+        ctx.beginPath(); ctx.ellipse(420, 193, 11, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Stored crates on the right
+        drawCrate(770, 288, 92, 68);
+        drawCrate(790, 234, 58, 54);
+
+        // Cobwebs in the corners
+        drawCobweb(0, 210, 1, 0.8, 76);
+        drawCobweb(W, 210, -1, 0.8, 76);
+      }
+
+      // Level 4 - Creaky Cellar: cold stone bricks, floor joists, a barred window with a light shaft, jars on a shelf.
+      function drawCellar() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#7c8593');
+        g.addColorStop(0.55, '#66707e');
+        g.addColorStop(1, '#4f5865');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Staggered stone bricks with per-brick tone variation
+        const bh = 36, bw = 92;
+        for (let row = 0; row * bh < H; row++) {
+          const y = 42 + row * bh;
+          const off = (row % 2) * (bw / 2);
+          for (let x = -bw + off; x < W + bw; x += bw) {
+            const hsh = Math.abs(Math.sin((row * 12.9898 + (x + 1000) * 78.233)) * 43758.5453) % 1;
+            if (hsh > 0.66) { ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4); }
+            else if (hsh < 0.32) { ctx.fillStyle = 'rgba(0,0,0,0.11)'; ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4); }
+            ctx.strokeStyle = 'rgba(24,28,36,0.55)';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(x, y, bw, bh);
+            ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + bw - 4, y + 4); ctx.stroke();
+          }
+        }
+        // Floor joists along the ceiling
+        ctx.fillStyle = '#3f2c1c'; ctx.fillRect(0, 0, W, 38);
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, 38); ctx.lineTo(W, 38); ctx.stroke();
+        for (let x = 30; x < W; x += 130) {
+          ctx.fillStyle = '#5b4128'; ctx.fillRect(x, 0, 26, 38);
+          ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3; ctx.strokeRect(x, 0, 26, 38);
+          ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x + 22, 0, 4, 38);
+        }
+
+        // Small barred window high on the wall
+        const wx0 = 690, wy0 = 98, ww = 104, wh = 76;
+        ctx.fillStyle = '#3a4250'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        roundRect(wx0 - 10, wy0 - 10, ww + 20, wh + 20, 10, true, true);
+        const lg = ctx.createLinearGradient(0, wy0, 0, wy0 + wh);
+        lg.addColorStop(0, '#a9d2f2'); lg.addColorStop(1, '#e2f2ff');
+        ctx.fillStyle = lg; ctx.fillRect(wx0, wy0, ww, wh);
+        ctx.strokeStyle = '#2b2b2b'; ctx.strokeRect(wx0, wy0, ww, wh);
+        // light shaft spilling down into the cellar
+        const beam = ctx.createLinearGradient(0, wy0 + wh, 0, wy0 + wh + 240);
+        beam.addColorStop(0, 'rgba(190,225,255,0.22)'); beam.addColorStop(1, 'rgba(190,225,255,0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(wx0, wy0 + wh); ctx.lineTo(wx0 + ww, wy0 + wh);
+        ctx.lineTo(wx0 + ww + 55, wy0 + wh + 240); ctx.lineTo(wx0 - 45, wy0 + wh + 240);
+        ctx.closePath(); ctx.fill();
+        // iron bars
+        ctx.strokeStyle = '#2f3742'; ctx.lineWidth = 6;
+        for (let i = 1; i <= 3; i++) {
+          const bx = wx0 + (ww * i) / 4;
+          ctx.beginPath(); ctx.moveTo(bx, wy0 - 4); ctx.lineTo(bx, wy0 + wh + 4); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(wx0 - 4, wy0 + wh / 2); ctx.lineTo(wx0 + ww + 4, wy0 + wh / 2); ctx.stroke();
+        // stone sill
+        ctx.fillStyle = '#7a8494'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        roundRect(wx0 - 16, wy0 + wh + 8, ww + 32, 12, 4, true, true);
+
+        // Wooden shelf with jars on the left
+        const shX = 70, shY = 208, shW = 190;
+        ctx.fillStyle = '#6b4a2b'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(shX + 14, shY + 12); ctx.lineTo(shX + 26, shY + 34); ctx.lineTo(shX + 8, shY + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(shX + shW - 14, shY + 12); ctx.lineTo(shX + shW - 26, shY + 34); ctx.lineTo(shX + shW - 8, shY + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        roundRect(shX, shY, shW, 12, 4, true, true);
+        const jar = (jx, baseY, jw, jh, color) => {
+          ctx.fillStyle = color; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2.5;
+          roundRect(jx - jw / 2, baseY - jh, jw, jh, 6, true, true);
+          ctx.fillStyle = '#8a6a45';
+          roundRect(jx - jw / 2 + 2, baseY - jh - 7, jw - 4, 8, 3, true, true);
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.fillRect(jx - jw / 2 + 4, baseY - jh + 6, 3, jh - 12);
+        };
+        jar(108, shY, 34, 40, '#7fa650');   // pickles
+        jar(150, shY, 30, 30, '#f0a04a');   // peaches
+        jar(190, shY, 36, 46, '#b2465a');   // beets
+        jar(232, shY, 28, 34, '#e2c25a');   // corn
+
+        // Cobweb in the top-left corner under the joists
+        drawCobweb(0, 40, 1, 1, 78);
+      }
+
+      // Level 5 - Grand Staircase: crimson damask wall with gold lattice, chandelier, arched window, gilded frames.
+      function drawChandelier(cx, cy) {
+        ctx.save();
+        // warm glow
+        const glow = ctx.createRadialGradient(cx, cy + 100, 6, cx, cy + 100, 140);
+        glow.addColorStop(0, 'rgba(255,224,140,0.4)');
+        glow.addColorStop(1, 'rgba(255,224,140,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy + 100, 140, 0, Math.PI * 2); ctx.fill();
+        const gold = '#e9c15a', dark = '#2b2b2b';
+        // chain
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = dark; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + 52); ctx.stroke();
+        ctx.strokeStyle = gold; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + 52); ctx.stroke();
+        // curved arms
+        const arm = (dir, spread, drop) => {
+          ctx.beginPath(); ctx.moveTo(cx, cy + 58); ctx.quadraticCurveTo(cx + dir * spread, cy + 66, cx + dir * spread, cy + drop);
+        };
+        ctx.strokeStyle = dark; ctx.lineWidth = 9;
+        arm(-1, 58, 92); arm(1, 58, 92); arm(-1, 34, 104); arm(1, 34, 104);
+        ctx.strokeStyle = gold; ctx.lineWidth = 4;
+        arm(-1, 58, 92); arm(1, 58, 92); arm(-1, 34, 104); arm(1, 34, 104);
+        // centre stem + bowl
+        ctx.strokeStyle = dark; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(cx, cy + 56); ctx.lineTo(cx, cy + 108); ctx.stroke();
+        ctx.strokeStyle = gold; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx, cy + 56); ctx.lineTo(cx, cy + 108); ctx.stroke();
+        ctx.fillStyle = gold; ctx.strokeStyle = dark; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(cx, cy + 112, 20, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // candles + flames
+        const now = performance.now() * 0.01;
+        for (const [bx, by, ph] of [[cx - 58, cy + 86, 0], [cx + 58, cy + 86, 2], [cx - 34, cy + 98, 4], [cx + 34, cy + 98, 1], [cx, cy + 104, 3]]) {
+          ctx.fillStyle = '#fff6d8'; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
+          roundRect(bx - 4, by - 16, 8, 18, 3, true, true);
+          const fl = Math.sin(now + ph) * 1.4;
+          ctx.fillStyle = '#ffcf4a'; ctx.strokeStyle = dark; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(bx, by - 31 - fl);
+          ctx.quadraticCurveTo(bx + 6.5, by - 21, bx, by - 15);
+          ctx.quadraticCurveTo(bx - 6.5, by - 21, bx, by - 31 - fl);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        // crystal drops
+        ctx.fillStyle = '#bfe6ff'; ctx.strokeStyle = dark; ctx.lineWidth = 2;
+        for (const [dx, dy] of [[-40, 120], [40, 120], [-16, 134], [16, 134], [0, 146]]) {
+          ctx.beginPath();
+          ctx.moveTo(cx + dx, cy + dy - 8); ctx.lineTo(cx + dx + 5, cy + dy); ctx.lineTo(cx + dx, cy + dy + 8); ctx.lineTo(cx + dx - 5, cy + dy);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawArchedWindow(x, y, w, h) {
+        ctx.save();
+        const r = w / 2, cxw = x + r, midY = y + r;
+        // warm light spilling into the hall
+        const glow = ctx.createRadialGradient(cxw, y + h * 0.5, 20, cxw, y + h * 0.5, 200);
+        glow.addColorStop(0, 'rgba(255,240,200,0.32)'); glow.addColorStop(1, 'rgba(255,240,200,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cxw, y + h * 0.5, 200, 0, Math.PI * 2); ctx.fill();
+        const archPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(x, y + h); ctx.lineTo(x, y + r);
+          ctx.arc(cxw, midY, r, Math.PI, 0);
+          ctx.lineTo(x + w, y + h);
+          ctx.closePath();
+        };
+        // gold frame
+        archPath();
+        ctx.fillStyle = '#d9b04f'; ctx.fill();
+        // glass with a sunny view
+        ctx.save();
+        archPath(); ctx.clip();
+        const sky = ctx.createLinearGradient(0, y, 0, y + h);
+        sky.addColorStop(0, '#bfe3ff'); sky.addColorStop(0.6, '#ffe9bd'); sky.addColorStop(1, '#ffd18a');
+        ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(cxw, y + h * 0.62, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9bc98a'; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.quadraticCurveTo(cxw - 20, y + h * 0.66, x + w + 4, y + h); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#7fb375'; ctx.beginPath(); ctx.moveTo(x - 4, y + h); ctx.quadraticCurveTo(cxw + 40, y + h * 0.76, x + w + 6, y + h); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#f4e2b0'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(cxw, y); ctx.lineTo(cxw, y + h); ctx.stroke();
+        for (const fy of [0.36, 0.68]) { ctx.beginPath(); ctx.moveTo(x, y + h * fy); ctx.lineTo(x + w, y + h * fy); ctx.stroke(); }
+        ctx.restore();
+        // inner rim
+        archPath();
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.strokeStyle = 'rgba(120,80,16,0.55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x + 8, y + h - 2); ctx.lineTo(x + 8, y + r); ctx.arc(cxw, midY, r - 8, Math.PI, 0); ctx.lineTo(x + w - 8, y + h - 2); ctx.stroke();
+        // sill
+        ctx.fillStyle = '#f1e3c2'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        roundRect(x - 14, y + h, w + 28, 13, 5, true, true);
+        // crimson drapes with gold tie-backs
+        const drape = (side) => {
+          ctx.save();
+          ctx.translate(side < 0 ? x : x + w, 0);
+          if (side > 0) ctx.scale(-1, 1);
+          ctx.beginPath();
+          ctx.moveTo(-34, y + 8);
+          ctx.lineTo(20, y + 8);
+          ctx.quadraticCurveTo(10, y + h * 0.34, -2, y + h * 0.55);
+          ctx.quadraticCurveTo(12, y + h * 0.76, 24, y + h + 8);
+          ctx.lineTo(-34, y + h + 8);
+          ctx.closePath();
+          ctx.fillStyle = '#b3223a'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+          ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(70,10,20,0.45)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-20, y + 16); ctx.quadraticCurveTo(-16, y + h * 0.45, -24, y + h + 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-4, y + 16); ctx.quadraticCurveTo(-2, y + h * 0.4, -12, y + h + 2); ctx.stroke();
+          ctx.fillStyle = '#e9c15a'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(-2, y + h * 0.55, 8, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        };
+        drape(-1); drape(1);
+        // scalloped valance across the top
+        ctx.fillStyle = '#b3223a'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 34, y - 10); ctx.lineTo(x + w + 34, y - 10); ctx.lineTo(x + w + 34, y + 10);
+        const segs = 5, sw = (w + 68) / segs;
+        for (let i = 0; i < segs; i++) {
+          const x1 = x + w + 34 - i * sw;
+          ctx.quadraticCurveTo(x1 - sw / 2, y + 28, x1 - sw, y + 10);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e9c15a';
+        ctx.fillRect(x - 34, y + 6, w + 68, 4);
+        ctx.restore();
+      }
+
+      function drawGiltFrame(x, y, w, h, art) {
+        ctx.save();
+        ctx.fillStyle = '#d9b04f'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        roundRect(x - 8, y - 8, w + 16, h + 16, 6, true, true);
+        ctx.strokeStyle = 'rgba(120,80,16,0.55)'; ctx.lineWidth = 2;
+        roundRect(x - 3, y - 3, w + 6, h + 6, 4, false, true);
+        ctx.fillStyle = '#3d2a1c'; ctx.fillRect(x, y, w, h);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+        if (art === 'portrait') {
+          const g = ctx.createLinearGradient(0, y, 0, y + h);
+          g.addColorStop(0, '#6f8ba6'); g.addColorStop(1, '#3f5468');
+          ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#2c241d';
+          ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.42, w * 0.18, h * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 1.02, w * 0.34, h * 0.36, 0, Math.PI, 0); ctx.fill();
+        } else {
+          const g = ctx.createLinearGradient(0, y, 0, y + h);
+          g.addColorStop(0, '#ffdca0'); g.addColorStop(1, '#e8a15a');
+          ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#7c9a6a';
+          ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w * 0.4, y + h * 0.45); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffe98f'; ctx.beginPath(); ctx.arc(x + w * 0.72, y + h * 0.32, 8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
+
+      function drawGrand() {
+        // Deep crimson damask wall
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#953546');
+        g.addColorStop(0.6, '#7a2838');
+        g.addColorStop(1, '#5f1d2b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Gold diamond lattice
+        ctx.strokeStyle = 'rgba(233,193,90,0.20)';
+        ctx.lineWidth = 2;
+        for (let x = -H; x < W + H; x += 64) {
+          ctx.beginPath(); ctx.moveTo(x, 30); ctx.lineTo(x + H, H); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x + H, 30); ctx.lineTo(x, H); ctx.stroke();
+        }
+        // Gold motifs at the lattice centres
+        ctx.fillStyle = 'rgba(233,193,90,0.34)';
+        for (let row = 0; row < 10; row++) {
+          const y = 62 + row * 52;
+          if (y > H - 130) break;
+          for (let x = (row % 2 ? 48 : 16) + 16; x < W; x += 64) {
+            ctx.beginPath();
+            ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 5, y);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+        // Rich dark wood wainscot with gold rail and baseboard
+        const wainTop = H - 112;
+        ctx.fillStyle = '#5d3320'; ctx.fillRect(0, wainTop, W, H - wainTop);
+        ctx.strokeStyle = 'rgba(30,12,6,0.5)'; ctx.lineWidth = 3;
+        for (let x = 40; x < W; x += 110) ctx.strokeRect(x - 38, wainTop + 20, 76, H - wainTop - 44);
+        ctx.fillStyle = '#d9b04f'; ctx.fillRect(0, wainTop - 6, W, 10);
+        ctx.fillStyle = 'rgba(80,50,10,0.55)'; ctx.fillRect(0, wainTop + 4, W, 2);
+        ctx.fillStyle = '#3c1f12'; ctx.fillRect(0, H - 20, W, 20);
+        ctx.fillStyle = '#d9b04f'; ctx.fillRect(0, H - 22, W, 3);
+
+        // Chandelier, arched window and gilded frames
+        drawChandelier(505, 0);
+        drawArchedWindow(640, 82, 150, 190);
+        drawGiltFrame(76, 96, 92, 112, 'portrait');
+        drawGiltFrame(200, 104, 72, 88, 'landscape');
+      }
+
       // Warning banners at the top-right, one per hazard that is about to arrive.
       function drawHazardWarnings() {
         if (!started || gameOver) return;
@@ -1693,17 +2241,42 @@
         ctx.restore();
       }
 
-      // Wooden plank palettes (3 slightly different tones, recycled with the stairs)
-      const WOODS = [
-        { treadTop: '#f0c98f', treadBot: '#d09a5c', riserTop: '#b87f47', riserBot: '#7f5229', grain: 'rgba(96,58,24,0.35)' },
-        { treadTop: '#e8bd80', treadBot: '#c78f52', riserTop: '#ad753f', riserBot: '#764b25', grain: 'rgba(90,54,22,0.35)' },
-        { treadTop: '#f4d09a', treadBot: '#d6a367', riserTop: '#c08850', riserBot: '#87592e', grain: 'rgba(104,64,28,0.32)' }
-      ];
+      // Wooden plank palettes per level theme (3 slightly different tones, recycled with the stairs).
+      const mkWood = (tt, tb, rt, rb, grain) => ({ treadTop: tt, treadBot: tb, riserTop: rt, riserBot: rb, grain });
+      const WOOD_SETS = {
+        cozy: [
+          mkWood('#f0c98f', '#d09a5c', '#b87f47', '#7f5229', 'rgba(96,58,24,0.35)'),
+          mkWood('#e8bd80', '#c78f52', '#ad753f', '#764b25', 'rgba(90,54,22,0.35)'),
+          mkWood('#f4d09a', '#d6a367', '#c08850', '#87592e', 'rgba(104,64,28,0.32)')
+        ],
+        hallway: [
+          mkWood('#d7a670', '#b07b4b', '#93603a', '#623c20', 'rgba(58,32,12,0.4)'),
+          mkWood('#cf9c66', '#a87446', '#8b5834', '#5a361c', 'rgba(54,30,12,0.4)'),
+          mkWood('#dcae7a', '#b68252', '#986440', '#683f22', 'rgba(62,36,14,0.38)')
+        ],
+        attic: [
+          mkWood('#f1d6a8', '#d5b079', '#bd9763', '#8b673c', 'rgba(112,78,40,0.32)'),
+          mkWood('#ead0a0', '#cba670', '#b38e5a', '#836034', 'rgba(106,72,36,0.32)'),
+          mkWood('#f5ddb2', '#dab784', '#c39d69', '#92703f', 'rgba(116,82,44,0.3)')
+        ],
+        cellar: [
+          mkWood('#b7a38e', '#8e7762', '#6f5b49', '#4b3c31', 'rgba(28,18,10,0.45)'),
+          mkWood('#ad9a85', '#86705c', '#675443', '#44362c', 'rgba(24,16,10,0.45)'),
+          mkWood('#bfab95', '#96806a', '#76614e', '#514236', 'rgba(30,20,12,0.42)')
+        ],
+        grand: [
+          mkWood('#e2a777', '#b26c47', '#8e4c32', '#5e2c1d', 'rgba(50,20,10,0.42)'),
+          mkWood('#d99d6c', '#a9633f', '#86452c', '#582719', 'rgba(46,18,10,0.42)'),
+          mkWood('#eab284', '#b97550', '#96533a', '#653122', 'rgba(54,22,12,0.4)')
+        ]
+      };
 
       function drawSteps() {
+        const L = currentLevel();
+        const woods = WOOD_SETS[L.theme] || WOOD_SETS.cozy;
         for (const s of steps) {
           if (s.x > W + 160 || s.x + s.w < -160) continue;
-          const wd = WOODS[s.wood || 0] || WOODS[0];
+          const wd = woods[s.wood || 0] || woods[0];
 
           // Riser: vertical wooden board
           const rg = ctx.createLinearGradient(0, s.y, 0, s.y + 160);
@@ -1760,9 +2333,37 @@
           ctx.beginPath(); ctx.moveTo(s.x + s.w * 0.68, s.y - 6); ctx.lineTo(s.x + s.w * 0.68, s.y + 3); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(s.x + 16, s.y - 1); ctx.quadraticCurveTo(s.x + s.w * 0.25, s.y + 2, s.x + s.w * 0.33, s.y - 1); ctx.stroke();
 
-          // Two little nails on the nosing
-          ctx.fillStyle = '#4a3a2a';
-          for (const nx of [s.x + 10, s.x + s.w - 12]) { ctx.beginPath(); ctx.arc(nx, s.y - 2, 1.8, 0, Math.PI * 2); ctx.fill(); }
+          // Two little nails on the nosing (hidden under the carpet runner on the Grand Staircase)
+          if (!L.runner) {
+            ctx.fillStyle = '#4a3a2a';
+            for (const nx of [s.x + 10, s.x + s.w - 12]) { ctx.beginPath(); ctx.arc(nx, s.y - 2, 1.8, 0, Math.PI * 2); ctx.fill(); }
+          }
+
+          // Grand Staircase: crimson carpet runner with gold braid edges
+          if (L.runner) {
+            const rx0 = s.x + s.w * 0.17, rw = s.w * 0.66;
+            // runner down the riser (starts under the tread band so it reads as one piece)
+            ctx.fillStyle = '#a51f38';
+            ctx.fillRect(rx0, s.y + 4, rw, H - s.y + 60);
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            ctx.fillRect(rx0, s.y + 8, rw, 7);
+            ctx.fillStyle = '#e9c15a';
+            ctx.fillRect(rx0 - 2, s.y + 4, 4, H - s.y + 60);
+            ctx.fillRect(rx0 + rw - 2, s.y + 4, 4, H - s.y + 60);
+            // runner across the tread
+            ctx.fillStyle = '#b82744';
+            ctx.strokeStyle = '#2b2b2b';
+            ctx.lineWidth = 2.5;
+            roundRect(rx0, s.y - 13, rw, 19, 6, true, true);
+            ctx.fillStyle = 'rgba(0,0,0,0.14)';
+            ctx.fillRect(rx0 + 2, s.y + 2, rw - 4, 4);
+            ctx.fillStyle = '#e9c15a';
+            ctx.fillRect(rx0 + 7, s.y - 11, 3, 15);
+            ctx.fillRect(rx0 + rw - 10, s.y - 11, 3, 15);
+            ctx.strokeStyle = 'rgba(255,200,200,0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(rx0 + 14, s.y - 8); ctx.lineTo(rx0 + rw - 14, s.y - 8); ctx.stroke();
+          }
 
           // Goal marker on the final step
           if (s.index === goalIndex) {
@@ -2092,7 +2693,7 @@
           shake *= 0.86;
           if (shake < 0.3) shake = 0;
         }
-        drawHouse();
+        drawBackdrop();
         drawSteps();
         drawHazards();
         drawStars();
