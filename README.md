@@ -48,6 +48,17 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   one each time you reach the goal (the win card also shows the total) and is
   saved in `localStorage` (`slinkyStairs.trophies.v1`), so it carries across
   sessions. Losing a run does not add a trophy.
+- **Upgrades shop** – click **🛠️ Upgrades** (top bar during a run, or the
+  Upgrades button on the start / win / game-over card) to open the shop. Spend
+  trophies on upgrades; opening the shop pauses a run (the timer pauses too).
+  Owned upgrades are saved in `localStorage` (`slinkyStairs.upgrades.v1`).
+
+### Upgrades
+
+| Upgrade | Cost (trophies) | What it does |
+| --- | --- | --- |
+| 🛡️ **Wave Shield** | 3 | Extra life: the first wave that hits you in a run pops the shield instead of ending the run. The 🏆 pill shows `🛡️ 1` while a shield is active. |
+| ⚡ **Super Spring** | Lv 1: 3 · Lv 2: 5 | Higher, further jumps. Full-squish jumps reach 4 stairs down at Lv 1 and 5 at Lv 2 (up-stairs: up to 3), with a taller, longer arch. |
 - **"Infinite" stairs** – a fixed pool of 18 stairs is recycled as it leaves the
   screen, so the staircase looks endless but is not actually infinite.
 
@@ -95,7 +106,8 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | Version | Notes |
 | --- | --- |
 | `v1.0` | First GitHub version: standing spring coil, arch + flip hops, charge-based jump power, animated faces, one-stair wave hazard, timer and top-3 leaderboard. |
-| `v1.1` | Adds the lifetime trophy counter (🏆 pill in the top bar, increments on every win and is saved in `localStorage`). |
+| `v1.1` | Adds the trophy counter (🏆 pill in the top bar, increments on every win and is saved in `localStorage`). |
+| `v1.2` | Adds the Upgrades shop: spend trophies on **Wave Shield** (extra life, 3 trophies) and **Super Spring** (higher/further jumps, Lv 1 = 3 / Lv 2 = 5 trophies). |
 
 ## Tuning cheat sheet
 
@@ -106,6 +118,7 @@ All gameplay values live near the top of the `<script>` block in `index.html`:
 - `SLINKY_H`, `NODE_COUNT` – slinky height / number of coil rings
 - `CHARGE_RATE` – how fast holding builds jump power (~0.5 s to full)
 - `WAVE_INTERVAL`, `WAVE_SPEED`, `WAVE_HOLD`, `WAVE_FADE` – wave timing
-- Jump count formula in `beginHop()` – `1 + Math.round(power * 1.9)` stairs down
-- `h1` in `beginHop()` – height of the arch
+- `UPGRADES` – shop items, their icons, descriptions, max levels and trophy costs
+- Jump count formula in `beginHop()` – `1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))` stairs down
+- `h1` in `beginHop()` – height of the arch (boosted by Super Spring)
 - Spring constants in `tick()` – `heightV`/`leanV` lines control the squish and wobble

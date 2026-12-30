@@ -17,6 +17,28 @@
     #timePill { font-variant-numeric: tabular-nums; }
     #trophyPill { background: rgba(255,243,184,.9); font-variant-numeric: tabular-nums; }
     #trophyPill.bump { animation: trophyBump .5s ease; }
+    #upgradesBtn { pointer-events: auto; cursor: pointer; background: #ffe9a8; font-family: inherit; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+    #upgradesBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+    #shop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; background: rgba(20,30,40,.35); }
+    #shopCard { pointer-events: auto; background: rgba(255,251,235,.98); border: 4px solid #2b2b2b; border-radius: 24px; padding: 16px 20px 14px; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.18); width: min(470px, 100%); max-height: calc(100% - 24px); overflow-y: auto; }
+    #shopCard h1 { font-size: 30px; line-height: 1; margin-bottom: 5px; color: #f0a400; text-shadow: 3px 3px 0 #2b2b2b; }
+    #shopBalance { font-size: 18px; font-weight: 900; color: #2b2b2b; margin: 2px 0; }
+    #shopHint { font-size: 13px; color: #6b6250; font-weight: 700; margin-bottom: 8px; }
+    .up-item { display: flex; align-items: center; gap: 10px; text-align: left; background: #fff; border: 2px solid #e2d6b8; border-radius: 16px; padding: 8px 10px; margin-top: 8px; }
+    .up-item.owned { background: #eafbe4; border-color: #9bd48a; }
+    .up-ico { font-size: 28px; width: 38px; text-align: center; flex: none; }
+    .up-info { flex: 1; min-width: 0; }
+    .up-name { font-size: 16px; font-weight: 900; color: #2b2b2b; }
+    .up-lvl { font-size: 11px; font-weight: 900; color: #8a6d1a; background: #fff3b8; border-radius: 999px; padding: 1px 7px; margin-left: 4px; vertical-align: middle; white-space: nowrap; }
+    .up-desc { font-size: 12.5px; color: #5c5344; font-weight: 600; line-height: 1.3; margin-top: 2px; }
+    .up-buy { flex: none; font-family: inherit; font-weight: 900; font-size: 14px; padding: 8px 10px; border-radius: 12px; border: 3px solid #2b2b2b; background: #7ED957; color: #1f4d12; cursor: pointer; box-shadow: 0 4px 0 #2b2b2b; white-space: nowrap; }
+    .up-buy:active { transform: translateY(2px); box-shadow: 0 2px 0 #2b2b2b; }
+    .up-buy:disabled { cursor: default; background: #eee6d2; color: #8f8674; border-color: #b9ad95; box-shadow: 0 4px 0 #cfc4ad; }
+    .up-buy.owned { background: #cfeec4; color: #2c5a1e; border-color: #6a9c57; box-shadow: 0 4px 0 #9bc48a; }
+    #shopClose { margin-top: 12px; display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 9px 24px; font-family: inherit; font-size: 18px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
+    #shopClose:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
+    #toast { position: absolute; left: 50%; top: 82px; transform: translate(-50%, -8px); background: rgba(255,251,235,.96); border: 3px solid #2b2b2b; border-radius: 14px; padding: 8px 16px; font-weight: 900; font-size: 16px; color: #2b2b2b; box-shadow: 0 4px 0 rgba(0,0,0,.15); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
     @keyframes trophyBump {
       0% { transform: scale(1); }
       35% { transform: scale(1.3) rotate(-6deg); }
@@ -35,16 +57,24 @@
     #card h1 { font-size: 34px; line-height: 1; margin-bottom: 4px; color: #ff5a7a; text-shadow: 3px 3px 0 #2b2b2b; }
     #card p { font-size: 16px; color: #444; margin: 5px 0; line-height: 1.35; }
     #card .big { font-size: 18px; color: #2b2b2b; font-weight: 800; margin-top: 6px; min-height: 1.2em; }
-    #btn { margin-top: 8px; display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 10px 22px; font-size: 20px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
+    #cardBtns { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 8px; }
+    #btn { display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 10px 22px; font-family: inherit; font-size: 20px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
     #btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
+    #shopBtnCard { display: inline-block; background: #ffe9a8; color: #2b2b2b; border: 3px solid #2b2b2b; border-radius: 14px; padding: 10px 14px; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
+    #shopBtnCard:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
     #hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 14px; color: rgba(43,43,43,.75); font-weight: 700; text-shadow: 0 1px 0 rgba(255,255,255,.7); pointer-events: none; }
     @media (max-width: 600px) {
       #wrap { max-width: 100%; max-height: 100%; }
       canvas { border-radius: 0; }
       #card h1 { font-size: 34px; }
-      #ui { gap: 6px; }
-      .pill { font-size: 13px; padding: 8px 10px; }
+      #ui { gap: 5px; left: 8px; right: 8px; top: 10px; }
+      .pill { font-size: 12px; padding: 7px 9px; border-width: 2px; }
+      #bestPill { display: none; }
+      #upEmoji { display: none; }
       #card { padding: 20px 18px 18px; }
+      #toast { font-size: 14px; padding: 7px 12px; white-space: normal; text-align: center; width: max-content; max-width: 92%; }
+      .up-item { flex-wrap: wrap; }
+      .up-buy { margin-left: 48px; }
     }
   </style>
 </head>
@@ -55,7 +85,8 @@
       <div class="pill" id="scorePill">Steps: 0 / 30</div>
       <div class="pill" id="timePill">Time: 0.00s</div>
       <div class="pill" id="bestPill">Best: --</div>
-      <div class="pill" id="trophyPill" title="Trophies won">🏆 0</div>
+      <div class="pill" id="trophyPill" title="Trophies you can spend on upgrades">🏆 0</div>
+      <button class="pill" id="upgradesBtn" type="button" title="Spend your trophies on upgrades"><span id="upEmoji">🛠️ </span>Upgrades</button>
     </div>
     <div id="overlay">
       <div id="card">
@@ -64,9 +95,22 @@
         <p id="line2"><b>Hold Space / Click / Tap</b> to squish (longer = bigger jump).<br><b>Release</b> to arch over the stair and flip to the next one.</p>
         <p class="big" id="cardScore"></p>
         <div id="leaderboard"></div>
-        <button id="btn" type="button">BOING!</button>
+        <div id="cardBtns">
+          <button id="btn" type="button">BOING!</button>
+          <button id="shopBtnCard" type="button">🛠️ Upgrades</button>
+        </div>
       </div>
     </div>
+    <div id="shop">
+      <div id="shopCard">
+        <h1>UPGRADES</h1>
+        <p id="shopBalance">You have 🏆 0 trophies</p>
+        <p id="shopHint">Win runs to earn trophies, then spend them here. Upgrades are saved for every run.</p>
+        <div id="shopList"></div>
+        <button id="shopClose" type="button">BACK</button>
+      </div>
+    </div>
+    <div id="toast"></div>
     <div id="hint">Hold longer = bigger jump. Arrow Left = up, Arrow Down = down. Dodge the wave: climb 1 stair!</div>
   </div>
 
@@ -84,6 +128,14 @@
       const timePill = document.getElementById('timePill');
       const bestPill = document.getElementById('bestPill');
       const trophyPill = document.getElementById('trophyPill');
+      const upgradesBtn = document.getElementById('upgradesBtn');
+      const shopBtnCard = document.getElementById('shopBtnCard');
+      const shopEl = document.getElementById('shop');
+      const shopCard = document.getElementById('shopCard');
+      const shopBalance = document.getElementById('shopBalance');
+      const shopList = document.getElementById('shopList');
+      const shopClose = document.getElementById('shopClose');
+      const toastEl = document.getElementById('toast');
       const leaderboardEl = document.getElementById('leaderboard');
       const overlay = document.getElementById('overlay');
       const titleEl = document.getElementById('title');
@@ -119,7 +171,21 @@
       const WAVE_FADE = 24;          // frames for the wave to fade away
       const LB_KEY = 'slinkyStairs.leaderboard.v1'; // localStorage key for the top-3 time leaderboard
       const LB_SIZE = 3;             // keep best, second and third run times
-      const TROPHY_KEY = 'slinkyStairs.trophies.v1'; // localStorage key for the total trophies won
+      const TROPHY_KEY = 'slinkyStairs.trophies.v1'; // localStorage key for the spendable trophy balance
+      const UPG_KEY = 'slinkyStairs.upgrades.v1';    // localStorage key for owned upgrade levels
+
+      // Upgrades shop: bought with trophies earned by winning runs.
+      // costs[i] = trophy price of level i+1 (so the array length is the max level).
+      const UPGRADES = [
+        {
+          id: 'shield', icon: '🛡️', name: 'Wave Shield', costs: [3],
+          desc: 'An extra life! The shield pops instead of you the first time a wave hits you in a run.'
+        },
+        {
+          id: 'spring', icon: '⚡', name: 'Super Spring', costs: [3, 5],
+          desc: 'Every jump springs higher and further! Lv 1: up to 4 stairs down. Lv 2: up to 5 stairs down.'
+        }
+      ];
 
       // State
       let steps = [];
@@ -135,7 +201,12 @@
       let runStart = 0;              // performance.now() when the current run began
       let runTime = 0;               // seconds elapsed in the current run
       let leaderboard = [];          // sorted best times (seconds), max LB_SIZE entries
-      let trophies = 0;              // total wins (trophies) across all runs, saved in localStorage
+      let trophies = 0;              // spendable trophy balance (earned by winning, spent in the shop)
+      let upgrades = { shield: 0, spring: 0 }; // owned upgrade levels (saved in localStorage)
+      let shieldLeft = 0;            // wave shields left for the current run
+      let shopOpen = false;          // upgrades menu open (pauses the run)
+      let shopPausedAt = 0;          // performance.now() when the shop paused the run
+      let toastTimer = null;         // timeout id for the toast message
 
       // The slinky is a standing spring coil. It stays upright, squishes while you
       // hold, then springs into an arch across the next stair(s) and flips over
@@ -387,6 +458,103 @@
         try { localStorage.setItem(TROPHY_KEY, String(trophies)); } catch (e) { /* storage unavailable */ }
       }
 
+      // ---------- Upgrades shop ----------
+      function loadUpgrades() {
+        const owned = {};
+        try {
+          const raw = JSON.parse(localStorage.getItem(UPG_KEY) || '{}') || {};
+          for (const u of UPGRADES) {
+            const lv = parseInt(raw[u.id], 10);
+            owned[u.id] = (isFinite(lv) && lv > 0) ? Math.min(lv, u.costs.length) : 0;
+          }
+        } catch (e) {
+          for (const u of UPGRADES) owned[u.id] = 0;
+        }
+        return owned;
+      }
+
+      function saveUpgrades() {
+        try { localStorage.setItem(UPG_KEY, JSON.stringify(upgrades)); } catch (e) { /* storage unavailable */ }
+      }
+
+      function bouncePill() {
+        trophyPill.classList.remove('bump');
+        void trophyPill.offsetWidth; // restart the bump animation
+        trophyPill.classList.add('bump');
+      }
+
+      function showToast(text, ms) {
+        toastEl.textContent = text;
+        // In the shop the toast sits at the very top so it doesn't cover the shop title.
+        toastEl.style.top = shopOpen ? '6px' : '';
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 2200);
+      }
+
+      function renderShop() {
+        shopBalance.textContent = 'You have 🏆 ' + trophies + (trophies === 1 ? ' trophy' : ' trophies');
+        let html = '';
+        for (const u of UPGRADES) {
+          const lv = upgrades[u.id] || 0;
+          const maxed = lv >= u.costs.length;
+          const cost = maxed ? 0 : u.costs[lv];
+          const canBuy = !maxed && trophies >= cost;
+          let label, cls = 'up-buy', disabled = '';
+          if (maxed) { label = 'OWNED'; cls += ' owned'; disabled = ' disabled'; }
+          else if (canBuy) { label = 'Buy · 🏆 ' + cost; }
+          else { label = 'Need 🏆 ' + cost; disabled = ' disabled'; }
+          html += '<div class="up-item' + (maxed ? ' owned' : '') + '">' +
+            '<div class="up-ico" aria-hidden="true">' + u.icon + '</div>' +
+            '<div class="up-info"><div class="up-name">' + u.name +
+            ' <span class="up-lvl">Lv ' + lv + '/' + u.costs.length + '</span></div>' +
+            '<div class="up-desc">' + u.desc + '</div></div>' +
+            '<button type="button" class="' + cls + '" data-up="' + u.id + '"' + disabled + '>' + label + '</button>' +
+            '</div>';
+        }
+        shopList.innerHTML = html;
+      }
+
+      function buyUpgrade(id) {
+        const u = UPGRADES.find(x => x.id === id);
+        if (!u) return;
+        const lv = upgrades[id] || 0;
+        if (lv >= u.costs.length) return;
+        const cost = u.costs[lv];
+        if (trophies < cost) {
+          showToast('Not enough trophies — win a run to earn more!');
+          return;
+        }
+        trophies -= cost;
+        upgrades[id] = lv + 1;
+        saveTrophies();
+        saveUpgrades();
+        if (id === 'shield') shieldLeft = upgrades.shield; // usable right away
+        updateUI();
+        bouncePill();
+        showToast(u.icon + ' ' + u.name + (u.costs.length > 1 ? ' is now Lv ' + upgrades[id] + '!' : ' unlocked!'));
+        renderShop();
+      }
+
+      function openShop() {
+        if (shopOpen) return;
+        shopOpen = true;
+        shopPausedAt = performance.now();
+        // cancel any charge in progress so closing the shop never launches a jump
+        slinky.compressing = false;
+        slinky.compression = 0;
+        renderShop();
+        shopEl.style.display = 'flex';
+      }
+
+      function closeShop() {
+        if (!shopOpen) return;
+        shopOpen = false;
+        shopEl.style.display = 'none';
+        // paused time while shopping does not count towards the run timer
+        if (started && !gameOver) runStart += performance.now() - shopPausedAt;
+      }
+
       function renderLeaderboard(highlightRank) {
         // highlightRank is the 1-based rank of the run just finished (0 / undefined = none)
         const labels = ['1st', '2nd', '3rd'];
@@ -409,7 +577,8 @@
         scorePill.textContent = 'Steps: ' + Math.min(score, GOAL_STEPS) + ' / ' + GOAL_STEPS;
         timePill.textContent = 'Time: ' + fmtTime(runTime);
         bestPill.textContent = 'Best: ' + (leaderboard.length ? fmtTime(leaderboard[0]) : '--');
-        trophyPill.textContent = '🏆 ' + trophies;
+        trophyPill.textContent = '🏆 ' + trophies +
+          (shieldLeft > 0 && started && !gameOver ? '  🛡️ ' + shieldLeft : '');
       }
 
       function showStart() {
@@ -454,13 +623,11 @@
         leaderboard = leaderboard.slice(0, LB_SIZE);
         saveLeaderboard();
         const rank = leaderboard.indexOf(runTime) + 1; // 0 if it didn't make the top 3
-        // Winning earns a trophy: bump and save the lifetime trophy counter.
+        // Winning earns a trophy: bump and save the trophy balance.
         trophies++;
         saveTrophies();
         updateUI();
-        trophyPill.classList.remove('bump');
-        void trophyPill.offsetWidth; // restart the bump animation
-        trophyPill.classList.add('bump');
+        bouncePill();
         overlay.style.display = 'flex';
         titleEl.textContent = 'YOU WIN!';
         titleEl.style.color = '#f0a400';
@@ -498,6 +665,7 @@
         wave.phase = 0;
         wave.hold = 0;
         wave.fade = 0;
+        shieldLeft = upgrades.shield || 0; // Wave Shield gives one saved wave hit per run
         seedStars();
         updateUI();
         overlay.style.display = 'none';
@@ -506,12 +674,14 @@
 
       // Input
       function press(dir) {
+        if (shopOpen) return;
         if (!started || gameOver) { resetGame(); return; }
         if (dir) slinky.dir = dir; // -1 = up stairs, 1 = down stairs
         slinky.compressing = true;
       }
 
       function release() {
+        if (shopOpen) return;
         if (!started || gameOver) return;
         if (!slinky.compressing) return;
         slinky.compressing = false;
@@ -527,8 +697,12 @@
       function beginHop(power) {
         const dir = slinky.dir || 1;
         const cur = currentStepAt(slinky.x);
-        // 1 stair on a quick tap, up to 3 stairs down (or 2 up) on a full squish.
-        let count = dir === 1 ? 1 + Math.round(power * 1.9) : 1 + Math.round(power * 1.1);
+        const springLv = upgrades.spring || 0; // Super Spring: further + higher jumps per level
+        // 1 stair on a quick tap; a full squish goes 3 stairs down / 2 up
+        // (4/3 at Super Spring Lv 1, 5/3 at Lv 2).
+        let count = dir === 1
+          ? 1 + Math.round(power * 1.9 * (1 + 0.55 * springLv))
+          : 1 + Math.round(power * 1.1 * (1 + 0.55 * springLv));
         let target = null;
         while (count >= 1 && cur) {
           const s = stepByIndex(cur.index + dir * count);
@@ -559,7 +733,7 @@
         const chord = Math.hypot(dx, dy);
         slinky.hop = {
           t: 0,
-          dur: Math.round(HOP_BASE_FRAMES + HOP_STEP_FRAMES * count + 4 * power),
+          dur: Math.round(HOP_BASE_FRAMES + HOP_STEP_FRAMES * count + 4 * power + 3 * springLv * (0.5 + power)),
           dir: dir,
           a1x: dx,
           a1y: dy,
@@ -567,7 +741,7 @@
           t0y: -slinky.height,
           power: power,
           span: count,
-          h1: 4 + 0.30 * chord + 10 * power,  // rainbow arch height
+          h1: 4 + 0.30 * chord + (10 + 5 * springLv) * power + 4 * springLv,  // rainbow arch height
           targetIndex: targetIndex
         };
         slinky.mode = 'hop';
@@ -604,6 +778,11 @@
       }
 
       window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape' && shopOpen) {
+          e.preventDefault();
+          closeShop();
+          return;
+        }
         if (e.code === 'ArrowLeft') {
           e.preventDefault();
           if (!e.repeat) press(-1); // up the stairs (back)
@@ -623,6 +802,23 @@
       canvas.addEventListener('pointercancel', release);
       btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); resetGame(); });
       btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+      // Upgrades shop buttons
+      upgradesBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
+      upgradesBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      shopBtnCard.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
+      shopBtnCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+      shopClose.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeShop(); });
+      shopClose.addEventListener('pointerdown', (e) => e.stopPropagation());
+      shopCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+      shopEl.addEventListener('click', (e) => { if (e.target === shopEl) closeShop(); }); // click the dim backdrop to close
+      shopList.addEventListener('click', (e) => {
+        const b = e.target.closest ? e.target.closest('button[data-up]') : null;
+        if (!b || b.disabled) return;
+        e.preventDefault();
+        e.stopPropagation();
+        buyUpgrade(b.getAttribute('data-up'));
+      });
 
       // Effects
       function spawnPoof(x, y, color, n) {
@@ -715,6 +911,19 @@
         const c = slinkyCenter();
         if (Math.abs(c.x - wave.x) < 50 && Math.abs(c.y - wave.y) < 62
             && currentStepIndex() === wave.targetStep) {
+          if (shieldLeft > 0) {
+            // Wave Shield upgrade: absorb the hit and let the run continue.
+            shieldLeft--;
+            wave.fade = WAVE_FADE; // the wave splashes out early
+            wave.hold = 0;
+            shake = 7;
+            spawnBurst(c.x, c.y - 12);
+            spawnPoof(c.x, c.y - 24, '#8fd8ff', 8);
+            showToast('🛡️ Shield absorbed the wave! ' +
+              (shieldLeft > 0 ? shieldLeft + ' shield left.' : 'No shields left — dodge the next one!'));
+            updateUI();
+            return;
+          }
           shake = 8;
           spawnBurst(c.x, c.y);
           showGameOver('wave');
@@ -783,7 +992,7 @@
       }
 
       function tick() {
-        if (!started || gameOver) return;
+        if (!started || gameOver || shopOpen) return; // shop open = run paused
         // Run timer (real time, so 60Hz/120Hz screens time the same)
         runTime = Math.max(0, (performance.now() - runStart) / 1000);
         timePill.textContent = 'Time: ' + fmtTime(runTime);
@@ -1398,6 +1607,7 @@
       // Boot
       leaderboard = loadLeaderboard();
       trophies = loadTrophies();
+      upgrades = loadUpgrades();
       makeClouds();
       makeSteps();
       placeSlinkyOnStart();
