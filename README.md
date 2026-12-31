@@ -52,7 +52,16 @@ Hold longer = more power = a higher, longer jump (1–3 stairs down, 1–2 stair
   the arch, a squeezed effort face during the flip, and a happy squashed grin on
   landing.
 - **"Infinite" stairs** – a fixed pool of 18 stairs is recycled as it leaves the
-  screen, so the staircase looks endless but is not actually infinite.
+  screen, so the staircase looks endless but is not actually infinite. The pool
+  is a sliding window of 18 consecutive stair numbers kept around the player's
+  stair (8 behind + player + 9 ahead), so stair numbers stay unique and the
+  goal stair always exists when you get near it.
+- **Stars + ⭐ star counter** – exactly **one star sits on every 3rd stair**
+  (`STAR_GAP = 3`): never two stars on one stair, never a star on every stair,
+  and none on the start stair, goal stair or beyond it. Collecting a star adds
+  **+1 to the ⭐ pill** in the top bar (it no longer inflates the step counter);
+  the ⭐ count is an all-time tally saved in `localStorage`
+  (`slinkyStairs.stars.v1`) — it survives loads and rebirths.
 - **Locked camera** – the view keeps the slinky in the middle of the screen at
   all times: every frame the world scrolls by exactly the slinky's movement, so
   even the longest, fastest hops (Quick Spring Lv 10 + Super Spring Lv 10 = an
@@ -192,7 +201,7 @@ README.md     this file
 
 The repo is set up so you can keep many versions side by side:
 
-- **`main`** – the latest stable version (currently `v3.7`).
+- **`main`** – the latest stable version (currently `v3.8`).
 - **Tags / Releases** – each finished version is tagged, e.g. `v1.0`. Browse them
   on GitHub under **Releases** or **Tags**, and download the `index.html` from
   any version.
@@ -230,6 +239,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 | `v1.4` | House makeover: wooden stairs (grain, knots, nails, lighter treads) inside a wallpapered house with wainscoting, a curtained window, framed pictures and a wall clock. Rainbow sky stairs and clouds are gone; the stair recycling trick is unchanged. |
 | `v2.0` | **Levels + new hazards.** 5 levels (30 → 84 stairs, rewards 1 → 5 trophies), level menu with locking/progress, **RETRY LEVEL** / **NEXT LEVEL ▶** choice after a win, and two new hazards to dodge: 🌪️ tornado (sweeps down from the stair above, then lingers) and 🔥 fire (sizzling stair then flames). Wave Shield now blocks any hazard. |
 | `v2.1` | **Per-level themes.** Every level now has its own backdrop and stair wood: Cozy Stairwell (wallpaper + window), Long Hallway (doors + sconces), Candlelit Attic (rafters + round night window + bare bulb + crates), Creaky Cellar (stone bricks + barred window + jar shelf), Grand Staircase (crimson/gold damask + chandelier + arched window + carpet runner). |
+| `v3.8` | **⭐ Star counter + one star every 3rd stair.** A new ⭐ pill in the top bar counts every star you collect (saved all-time in `localStorage`). Stars are now placed deterministically — exactly one on every 3rd stair (never two on one stair, never on every stair, none on the start/goal stair) — and collecting one adds to the ⭐ counter instead of inflating the step count. Also rewrote the stair recycler as a sliding window of 18 consecutive stair numbers around the player, fixing a bug where recycled steps could stack on the same slot with duplicate numbers (and where off-screen stars got deleted). |
 | `v3.7` | **Locked camera.** The camera no longer lags behind with a capped follow speed — every frame the whole world is shifted by exactly the slinky's movement, pinning its centre to the middle of the screen (480, 285). Even with Quick Spring Lv 10 + Super Spring Lv 10 (8-stair hops) the slinky and its arch stay on screen, and the staircase scrolls at the slinky's exact speed. |
 | `v3.6` | **World 2 makeover + new upgrades.** World 2 levels now have five brand-new maps (Tower Climb, Library Ascent, Observatory Steps, Crystal Cavern, Cloudtop Palace) with their own backdrops and stair wood, and longer climbs (40 / 56 / 72 / 90 / 110 stairs) paying more (4–12 trophies). Upgrades carry over between worlds (only a rebirth resets them). New upgrades: 💰 **Tip Jar** (+1 trophy per win per level, before the multiplier) and 🕰️ **Slow-Mo Clock** (hazards & boss attacks 8% slower per level), and 🛡️ **Wave Shield** now has 3 levels (up to 3 shields per run). |
 | `v3.5` | **MAX REBIRTH button + trophies saved again.** A second button beside REBIRTH jumps straight to the highest rebirth count your total trophies allow (tap twice to confirm; the button shows how many rebirths it will do and the multiplier you'll reach). The spendable trophy count is saved between loads again — the v3.4 "reset on load" change was removed. |
@@ -244,6 +254,7 @@ gh release create v2.0 --title "v2.0 - Winter Theme" --notes "What changed..."
 All gameplay values live near the top of the `<script>` block in `index.html`:
 
 - `STEP_W`, `STEP_H` – stair size
+- `STAR_GAP` – a star appears on every Nth stair (3 = one star every 3 stairs); `starAllowedOnIndex` / `maybeSpawnStarOnStep` / `seedStars` place them; `STAR_KEY` stores the ⭐ tally
 - `CAM_TARGET_X`, `CAM_TARGET_Y` – the screen point the slinky is locked to every frame (480, 285 — exact lock, no smoothing, so the world scrolls at the slinky's speed)
 - `LEVELS` – each level's name, goal (stairs), trophy reward, hazards and speed rate
 - `HAZARD_BASE` – spawn interval and warning time for wave / tornado / fire

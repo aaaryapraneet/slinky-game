@@ -17,6 +17,8 @@
     #timePill { font-variant-numeric: tabular-nums; }
     #trophyPill { background: rgba(255,243,184,.9); font-variant-numeric: tabular-nums; }
     #trophyPill.bump { animation: trophyBump .5s ease; }
+    #starPill { background: rgba(255,247,214,.92); font-variant-numeric: tabular-nums; }
+    #starPill.bump { animation: trophyBump .45s ease; }
     #upgradesBtn, #levelsBtn { pointer-events: auto; cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
     #upgradesBtn { background: #ffe9a8; }
     #levelsBtn { background: #d6efff; }
@@ -103,7 +105,7 @@
       #card h1 { font-size: 34px; }
       #ui { gap: 5px; left: 8px; right: 8px; top: 10px; }
       .pill { font-size: 12px; padding: 7px 9px; border-width: 2px; }
-      #bestPill { display: none; }
+      #bestPill, #timePill { display: none; }
       #upEmoji, #lvlEmoji { display: none; }
       #card { padding: 16px 16px 14px; }
       #toast { font-size: 14px; padding: 7px 12px; white-space: normal; text-align: center; width: max-content; max-width: 92%; }
@@ -122,6 +124,7 @@
       <div class="pill" id="timePill">Time: 0.00s</div>
       <div class="pill" id="bestPill">Best: --</div>
       <div class="pill" id="trophyPill" title="Trophies you can spend on upgrades">🏆 0</div>
+      <div class="pill" id="starPill" title="Stars you have collected">⭐ 0</div>
       <button class="pill" id="levelsBtn" type="button" title="Choose a level"><span id="lvlEmoji">🗺️ </span>Levels</button>
       <button class="pill" id="upgradesBtn" type="button" title="Spend your trophies on upgrades"><span id="upEmoji">🛠️ </span>Upgrades</button>
     </div>
@@ -190,6 +193,7 @@
       const timePill = document.getElementById('timePill');
       const bestPill = document.getElementById('bestPill');
       const trophyPill = document.getElementById('trophyPill');
+      const starPill = document.getElementById('starPill');
       const upgradesBtn = document.getElementById('upgradesBtn');
       const shopBtnCard = document.getElementById('shopBtnCard');
       const shopEl = document.getElementById('shop');
@@ -251,6 +255,8 @@
       const LB_SIZE = 3;             // keep best, second and third run times per level
       const TROPHY_KEY = 'slinkyStairs.trophies.v1'; // localStorage key for the spendable trophy balance
       const UPG_KEY = 'slinkyStairs.upgrades.v1';    // localStorage key for owned upgrade levels
+      const STAR_KEY = 'slinkyStairs.stars.v1';      // localStorage key for the total stars collected
+      const STAR_GAP = 3;                            // a star appears on every 3rd stair (one per stair, never all stairs)
       const LEVEL_KEY = 'slinkyStairs.levels.v1';    // localStorage key for unlocked / selected level
       const REBIRTH_KEY = 'slinkyStairs.rebirth.v1'; // localStorage key for rebirths + lifetime trophies
       const BOSS_REWARD = 10;        // base trophies for beating the World 1 boss (multiplied by rebirths)
@@ -371,6 +377,7 @@
       let runStart = 0;              // performance.now() when the current run began
       let runTime = 0;               // seconds elapsed in the current run
       let leaderboards = {};         // level index -> sorted best times (seconds), max LB_SIZE per level
+      let starCount = 0;             // total stars collected (saved in localStorage, shown in the ⭐ pill)
       let trophies = 0;              // spendable trophy balance (earned by winning, spent in the shop)
       let upgrades = { shield: 0, spring: 0, quick: 0, tip: 0, chill: 0 }; // owned upgrade levels (saved in localStorage)
       let shieldLeft = 0;            // shields left for the current run
@@ -436,14 +443,23 @@
         }
       }
 
+      // Stars: exactly ONE star on every few stairs (every STAR_GAP-th stair index), never two on
+      // the same stair, never on every stair, and never on the start stair, goal stair or beyond.
+      function starAllowedOnIndex(idx) {
+        if (idx === goalIndex || idx === startStepIndex) return false;
+        if (goalDir === 1 && idx > goalIndex) return false;
+        if (goalDir === -1 && idx < goalIndex) return false;
+        return (((idx % STAR_GAP) + STAR_GAP) % STAR_GAP) === 0;
+      }
+      // Give a stair a star if it's due one (and it doesn't have one already).
+      function maybeSpawnStarOnStep(s) {
+        if (!starAllowedOnIndex(s.index)) return;
+        if (stars.some(st => st.stepIndex === s.index)) return; // strictly one star per stair
+        stars.push({ x: s.x + s.w / 2, y: s.y - 30, bob: rand(0, Math.PI * 2), got: false, stepIndex: s.index });
+      }
       function seedStars() {
         stars = [];
-        for (let i = 4; i < STEP_COUNT - 1; i += 3) {
-          const s = steps[i];
-          if (s && Math.random() < 0.8) {
-            stars.push({ x: s.x + s.w / 2, y: s.y - 30, bob: rand(0, Math.PI * 2), got: false });
-          }
-        }
+        for (const s of steps) maybeSpawnStarOnStep(s); // every 3rd stair in the starting pool
       }
 
       // ---------- Slinky shape helpers ----------
@@ -654,6 +670,20 @@
 
       function saveTrophies() {
         try { localStorage.setItem(TROPHY_KEY, String(trophies)); } catch (e) { /* storage unavailable */ }
+      }
+
+      // Stars collected: an all-time tally (like the leaderboard it survives loads and rebirths).
+      function loadStars() {
+        try {
+          const n = parseInt(localStorage.getItem(STAR_KEY), 10);
+          return (isFinite(n) && n > 0) ? n : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function saveStars() {
+        try { localStorage.setItem(STAR_KEY, String(starCount)); } catch (e) { /* storage unavailable */ }
       }
 
       // ---------- Rebirth + level progress + level menu ----------
@@ -1033,6 +1063,7 @@
         bestPill.textContent = 'Best: ' + (lvlBoard.length ? fmtTime(lvlBoard[0]) : '--');
         trophyPill.textContent = '🏆 ' + trophies +
           (shieldLeft > 0 && started && !gameOver ? '  🛡️ ' + shieldLeft : '');
+        starPill.textContent = '⭐ ' + starCount;
       }
 
       function showStart() {
@@ -1187,6 +1218,7 @@
         makeSteps();
         placeSlinkyOnStart();
         centerCameraOnSlinky();
+        recycleSteps();       // centre the step window on the start stair (World 2 re-balances it)
         slinky.dir = goalDir; // world 1: charge down the stairs; world 2: charge up the stairs
         score = 0;            // progress = stairs covered towards the goal
         resetHazards();
@@ -1709,55 +1741,52 @@
         if (boss.t >= boss.duration) { showWin(); return; }
       }
 
-      // The key mechanic: recycle a fixed pool of steps.
+      // The key mechanic: keep a fixed pool of STEP_COUNT steps around the player as a sliding
+      // window of consecutive stair indexes: [wantL .. wantL + STEP_COUNT - 1].
+      //   World 1 (goal down, index +1): 8 stairs behind + player + 9 ahead; stops at stair 0.
+      //   World 2 (goal up, index -1):   9 stairs ahead + player + 8 behind; stops at the goal stair.
+      // Steps that drop out of the window are moved to the other end (index relabelled, position
+      // continued from the pool's far step). Because the camera is locked to the slinky the pool is
+      // wider than the screen, so recycling by "off-screen position" alone would bounce steps back
+      // and forth — the window is driven by the player's stair index instead, so indices always
+      // stay unique and consecutive (18 distinct stairs, never stacked on one slot).
       function recycleSteps() {
-        // Recycle off-screen steps to the front or back depending on direction.
-        let rightmost = steps[0];
-        let leftmost = steps[0];
-        for (const s of steps) {
-          if (s.x > rightmost.x) rightmost = s;
-          if (s.x < leftmost.x) leftmost = s;
-        }
-
-        for (const s of steps) {
-          // Off-screen on the left -> move to the front (next index, further down the stairs).
-          if (s.x + s.w < -120) {
-            // World 1 (goal downstairs): once the goal step is the front, keep it; never build past it.
-            // World 2 (goal upstairs): going down is walking away from the goal, so recycle freely.
-            if (goalDir === 1 && s.index >= goalIndex) continue;
-            const nextIndex = rightmost.index + 1;
-            s.x = rightmost.x + STEP_W;
-            s.y = rightmost.y + STEP_H;
-            s.wood = nextIndex % 3;
-            s.knot = Math.random() < 0.4;
-            s.index = nextIndex;
-            rightmost = s;
-            if (goalDir === 1 && nextIndex < goalIndex - 1 && Math.random() < 0.55) {
-              stars.push({ x: s.x + s.w / 2, y: s.y - 30, bob: rand(0, Math.PI * 2), got: false });
-            }
+        const curStep = currentStepAt(slinky.x);
+        const cur = (slinky.mode === 'hop' && slinky.hop) ? slinky.hop.targetIndex : (curStep ? curStep.index : 0);
+        const BEHIND = 8, AHEAD = STEP_COUNT - 1 - BEHIND; // 8 behind, 9 ahead
+        const wantL = goalDir === 1
+          ? Math.max(0, cur - BEHIND)         // World 1: never below stair 0
+          : Math.max(goalIndex, cur - AHEAD); // World 2: never above the goal stair
+        for (let guard = 0; guard < STEP_COUNT * 2; guard++) {
+          let lo = steps[0], hi = steps[0];
+          for (const s of steps) {
+            if (s.index < lo.index) lo = s;
+            if (s.index > hi.index) hi = s;
           }
-          // Off-screen on the right -> move to the back (previous index, further up the stairs).
-          if (s.x > W + 120) {
-            const prevIndex = leftmost.index - 1;
-            if (goalDir === -1) {
-              // World 2: the goal is the highest step, so never build above it and keep the goal step.
-              if (prevIndex < goalIndex) continue;
-            } else if (prevIndex < 0) {
-              continue; // World 1: don't go below stair 0 when heading back up
-            }
-            s.x = leftmost.x - STEP_W;
-            s.y = leftmost.y - STEP_H;
-            s.wood = ((prevIndex % 3) + 3) % 3;
-            s.knot = Math.random() < 0.4;
-            s.index = prevIndex;
-            leftmost = s;
-            if (goalDir === -1 && prevIndex > goalIndex && Math.random() < 0.55) {
-              stars.push({ x: s.x + s.w / 2, y: s.y - 30, bob: rand(0, Math.PI * 2), got: false });
-            }
+          if (lo.index < wantL) {
+            // lowest stair fell behind the window -> move it to the front (next index, further down)
+            const nextIndex = hi.index + 1;
+            lo.index = nextIndex;
+            lo.x = hi.x + STEP_W;
+            lo.y = hi.y + STEP_H;
+            lo.wood = ((nextIndex % 3) + 3) % 3;
+            lo.knot = Math.random() < 0.4;
+            if (goalDir === 1) maybeSpawnStarOnStep(lo); // World 1: new stair ahead (index +1)
+          } else if (hi.index > wantL + STEP_COUNT - 1) {
+            // highest stair fell ahead of the window -> move it to the back (previous index, further up)
+            const prevIndex = lo.index - 1;
+            hi.index = prevIndex;
+            hi.x = lo.x - STEP_W;
+            hi.y = lo.y - STEP_H;
+            hi.wood = ((prevIndex % 3) + 3) % 3;
+            hi.knot = Math.random() < 0.4;
+            if (goalDir === -1) maybeSpawnStarOnStep(hi); // World 2: new stair ahead (index -1)
+          } else {
+            break;
           }
         }
-        // (Vertical bounds are handled by the camera: it re-pins the slinky to the screen centre
-        // every frame, so the staircase always stays around it on screen.)
+        // (Screen positions/vertical bounds are handled by the locked camera in tick(): it shifts
+        // every object, the slinky included, back to the screen centre each frame.)
       }
 
       function tick() {
@@ -1833,12 +1862,21 @@
           const dy = c2.y - sy;
           if (dx * dx + dy * dy < 32 * 32) {
             st.got = true;
-            score += 5;
+            // Collecting a star adds 1 to the star counter (it no longer inflates the step score).
+            starCount++;
+            saveStars();
             updateUI();
             spawnBurst(st.x, sy);
+            starPill.classList.remove('bump');
+            void starPill.offsetWidth;
+            starPill.classList.add('bump');
           }
         }
-        stars = stars.filter(st => !st.got && st.x > -140 && st.x < W + 260 && st.y > -200 && st.y < H + 260);
+        // Drop collected stars and any star whose stair has been recycled away. (Stars stay glued
+        // to their stair's index while it's in the pool — even while that stair is off-screen —
+        // because the pool is wider than the view now that the camera locks onto the slinky.)
+        const poolIdx = new Set(steps.map(s => s.index));
+        stars = stars.filter(st => !st.got && poolIdx.has(st.stepIndex));
 
         for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life -= 1; }
         particles = particles.filter(p => p.life > 0);
@@ -3899,6 +3937,7 @@
       // Boot
       leaderboards = loadLeaderboards();
       trophies = loadTrophies();
+      starCount = loadStars();
       upgrades = loadUpgrades();
       loadRebirth();
       loadLevelProgress();
@@ -3908,6 +3947,7 @@
       makeSteps();
       placeSlinkyOnStart();
       centerCameraOnSlinky();
+      recycleSteps();
       seedStars();
       updateUI();
       showStart();
