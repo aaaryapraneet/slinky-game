@@ -17,8 +17,16 @@
     #timePill { font-variant-numeric: tabular-nums; }
     #trophyPill { background: rgba(255,243,184,.9); font-variant-numeric: tabular-nums; }
     #trophyPill.bump { animation: trophyBump .5s ease; }
-    #starPill { background: rgba(255,247,214,.92); font-variant-numeric: tabular-nums; }
+    #starPill { background: rgba(255,247,214,.92); font-variant-numeric: tabular-nums; pointer-events: auto; cursor: pointer; }
     #starPill.bump { animation: trophyBump .45s ease; }
+    #shopTabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; }
+    .shop-tab { font-family: inherit; font-weight: 900; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; border: 2.5px solid #2b2b2b; background: #efe7d3; color: #6b6250; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+    .shop-tab.current { background: #ffe9a8; color: #2b2b2b; }
+    .sk-stats { font-size: 10.5px; font-weight: 900; color: #8a6d1a; margin-top: 2px; }
+    .sk-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid #2b2b2b; display: inline-block; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+    .up-item.selected { background: #fff3b8; border-color: #2b2b2b; }
+    .up-buy.selected-btn { background: #cfeec4; color: #2c5a1e; border-color: #6a9c57; box-shadow: 0 3px 0 #9bc48a; }
+    #slinkyBtnCard { background: #ffd6ec; }
     #upgradesBtn, #levelsBtn { pointer-events: auto; cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
     #upgradesBtn { background: #ffe9a8; }
     #levelsBtn { background: #d6efff; }
@@ -95,9 +103,9 @@
     #btn, #nextBtn { display: inline-block; background: #7ED957; color: #1f4d12; border: 3px solid #2b2b2b; border-radius: 14px; padding: 9px 20px; font-family: inherit; font-size: 19px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #2b2b2b; user-select: none; }
     #nextBtn { background: #7ec8ff; color: #0f3352; display: none; }
     #btn:active, #nextBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2b2b; }
-    #shopBtnCard, #levelsBtnCard { display: inline-block; background: #ffe9a8; color: #2b2b2b; border: 3px solid #2b2b2b; border-radius: 12px; padding: 6px 12px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #2b2b2b; user-select: none; }
+    #shopBtnCard, #levelsBtnCard, #slinkyBtnCard { display: inline-block; background: #ffe9a8; color: #2b2b2b; border: 3px solid #2b2b2b; border-radius: 12px; padding: 6px 12px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #2b2b2b; user-select: none; }
     #levelsBtnCard { background: #d6efff; }
-    #shopBtnCard:active, #levelsBtnCard:active { transform: translateY(2px); box-shadow: 0 2px 0 #2b2b2b; }
+    #shopBtnCard:active, #levelsBtnCard:active, #slinkyBtnCard:active { transform: translateY(2px); box-shadow: 0 2px 0 #2b2b2b; }
     #hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 14px; color: #fff8e8; font-weight: 800; text-shadow: 0 1px 2px rgba(20,10,0,.9), 0 0 6px rgba(20,10,0,.6); pointer-events: none; }
     @media (max-width: 600px) {
       #wrap { max-width: 100%; max-height: 100%; }
@@ -124,7 +132,7 @@
       <div class="pill" id="timePill">Time: 0.00s</div>
       <div class="pill" id="bestPill">Best: --</div>
       <div class="pill" id="trophyPill" title="Trophies you can spend on upgrades">🏆 0</div>
-      <div class="pill" id="starPill" title="Stars you have collected">⭐ 0</div>
+      <div class="pill" id="starPill" title="Stars you have collected — tap to open the Slinky Shop">⭐ 0</div>
       <button class="pill" id="levelsBtn" type="button" title="Choose a level"><span id="lvlEmoji">🗺️ </span>Levels</button>
       <button class="pill" id="upgradesBtn" type="button" title="Spend your trophies on upgrades"><span id="upEmoji">🛠️ </span>Upgrades</button>
     </div>
@@ -143,13 +151,18 @@
           <div class="btn-row">
             <button id="levelsBtnCard" type="button">🗺️ Levels</button>
             <button id="shopBtnCard" type="button">🛠️ Upgrades</button>
+            <button id="slinkyBtnCard" type="button">🐍 Slinkies</button>
           </div>
         </div>
       </div>
     </div>
     <div id="shop">
       <div id="shopCard">
-        <h1>UPGRADES</h1>
+        <h1 id="shopTitle">UPGRADES</h1>
+        <div id="shopTabs">
+          <button id="shopTabUp" class="shop-tab current" type="button">🛠️ Upgrades</button>
+          <button id="shopTabSk" class="shop-tab" type="button">🐍 Slinky Shop</button>
+        </div>
         <p id="shopBalance">You have 🏆 0 trophies</p>
         <p id="shopHint">Win runs to earn trophies, then spend them here. Upgrades are saved for every run.</p>
         <div id="shopList"></div>
@@ -196,8 +209,13 @@
       const starPill = document.getElementById('starPill');
       const upgradesBtn = document.getElementById('upgradesBtn');
       const shopBtnCard = document.getElementById('shopBtnCard');
+      const slinkyBtnCard = document.getElementById('slinkyBtnCard');
       const shopEl = document.getElementById('shop');
       const shopCard = document.getElementById('shopCard');
+      const shopTitle = document.getElementById('shopTitle');
+      const shopHint = document.getElementById('shopHint');
+      const shopTabUp = document.getElementById('shopTabUp');
+      const shopTabSk = document.getElementById('shopTabSk');
       const shopBalance = document.getElementById('shopBalance');
       const shopList = document.getElementById('shopList');
       const shopClose = document.getElementById('shopClose');
@@ -352,6 +370,69 @@
       ];
       // Slow-Mo Clock: multiplies hazard speed / spawn rate (and slows boss attacks).
       function chillRate(lv) { return 1 - 0.08 * lv; } // Lv 0 = 1.0 ... Lv 5 = 0.6
+
+      // ---------- Slinky Shop: different slinkies bought with ⭐ stars ----------
+      // Each skin changes how the slinky looks and handles:
+      //   size  = visual size (bigger slinkies also grab stars from a little further away)
+      //   speed = charge-up speed AND hop/flip animation speed multiplier
+      //   reach = jump-distance multiplier (bigger jumps)
+      // Absolute hop caps so even the biggest bonuses (Titan + Super Spring Lv 10) still fit on
+      // screen while the camera keeps the slinky's centre pinned (8 down / 5 up is the safe max).
+      const MAX_HOP_DOWN = 8, MAX_HOP_UP = 5;
+      const SKIN_KEY = 'slinkyStairs.slinkies.v1'; // { owned: [ids], selected: id }
+      const SKINS = [
+        { id: 'classic', name: 'Classic Pink', icon: '🌸', cost: 0, size: 1, speed: 1, reach: 1,
+          c1: '#ff8fd0', c2: '#ff6ac2', c3: '#f06ad8', hue0: 295, hueSpan: 80, cap: '#e86ad8', alpha: 1,
+          desc: 'The original slinky. Balanced in every way.' },
+        { id: 'tiny', name: 'Tiny Slinky', icon: '🐜', cost: 8, size: 0.6, speed: 1.7, reach: 0.85,
+          c1: '#9af0ff', c2: '#5fd0f0', c3: '#3aa7e0', hue0: 185, hueSpan: 55, cap: '#3aa7e0', alpha: 1,
+          desc: 'A lot faster (charges and flips quicker) but jumps a little shorter.' },
+        { id: 'mini', name: 'Mini Slinky', icon: '🐭', cost: 12, size: 0.8, speed: 1.35, reach: 0.95,
+          c1: '#b8a6ff', c2: '#8f7bff', c3: '#6f5bff', hue0: 250, hueSpan: 50, cap: '#6f5bff', alpha: 1,
+          desc: 'A little smaller and quicker than the classic.' },
+        { id: 'bouncy', name: 'Bouncy Slinky', icon: '🦘', cost: 16, size: 1, speed: 1.3, reach: 1.15,
+          c1: '#b6f26b', c2: '#7ed957', c3: '#4fb83a', hue0: 95, hueSpan: 45, cap: '#4fb83a', alpha: 1,
+          desc: 'Springy and cheerful: a bit faster and a bit further.' },
+        { id: 'slime', name: 'Slime Slinky', icon: '🟢', cost: 18, size: 1.05, speed: 1.15, reach: 1.1,
+          c1: '#d0ff8a', c2: '#9be564', c3: '#6fc23a', hue0: 100, hueSpan: 40, cap: '#6fc23a', alpha: 1,
+          desc: 'Gooey green and well rounded: slightly faster and further.' },
+        { id: 'speedy', name: 'Speedy Slinky', icon: '🏎️', cost: 22, size: 0.9, speed: 1.9, reach: 1,
+          c1: '#ffb36b', c2: '#ff8a3d', c3: '#ff6b2e', hue0: 20, hueSpan: 35, cap: '#ff6b2e', alpha: 1,
+          desc: 'Super quick charge-up and lightning flips, normal jumps.' },
+        { id: 'long', name: 'Long Slinky', icon: '📏', cost: 24, size: 1.25, speed: 1.1, reach: 1.25,
+          c1: '#ffd36b', c2: '#ffb347', c3: '#f0962e', hue0: 35, hueSpan: 40, cap: '#f0962e', alpha: 1,
+          desc: 'Taller coil that jumps noticeably further.' },
+        { id: 'ninja', name: 'Ninja Slinky', icon: '🥷', cost: 28, size: 0.85, speed: 1.5, reach: 1.05,
+          c1: '#6b7280', c2: '#4b5563', c3: '#374151', hue0: 210, hueSpan: 20, cap: '#374151', alpha: 1,
+          desc: 'Small, dark and silent: fast and a touch further.' },
+        { id: 'ghost', name: 'Ghost Slinky', icon: '👻', cost: 26, size: 1, speed: 1.2, reach: 1,
+          c1: '#eaf6ff', c2: '#cfe6ff', c3: '#a9c8f0', hue0: 200, hueSpan: 30, cap: '#a9c8f0', alpha: 0.6,
+          desc: 'Translucent spooky coil: a bit faster, normal jumps.' },
+        { id: 'golden', name: 'Golden Slinky', icon: '🥇', cost: 32, size: 1.05, speed: 1.15, reach: 1.15,
+          c1: '#ffe98a', c2: '#ffd23d', c3: '#e0a81e', hue0: 45, hueSpan: 25, cap: '#e0a81e', alpha: 1,
+          desc: 'Shiny gold: faster and further, all in one.' },
+        { id: 'giant', name: 'Giant Slinky', icon: '🐘', cost: 38, size: 1.7, speed: 0.9, reach: 1.6,
+          c1: '#c59aff', c2: '#9b6bff', c3: '#7a4be0', hue0: 270, hueSpan: 60, cap: '#7a4be0', alpha: 1,
+          desc: 'A huge coil that jumps a lot further — but charges a bit slower.' },
+        { id: 'rainbow', name: 'Rainbow Slinky', icon: '🌈', cost: 42, size: 1.1, speed: 1.2, reach: 1.2,
+          c1: '#ff8fd0', c2: '#7ed957', c3: '#5bc8ff', hue0: 0, hueSpan: 360, cap: '#ffd93d', alpha: 1,
+          desc: 'Every ring a different colour: faster and further.' },
+        { id: 'lava', name: 'Lava Slinky', icon: '🌋', cost: 48, size: 1.25, speed: 1, reach: 1.35,
+          c1: '#ffb347', c2: '#ff7a1f', c3: '#d9381e', hue0: 10, hueSpan: 35, cap: '#d9381e', alpha: 1,
+          desc: 'Heavy and hot: big jumps, normal speed.' },
+        { id: 'ice', name: 'Ice Slinky', icon: '🧊', cost: 48, size: 1, speed: 1.4, reach: 1.1,
+          c1: '#d6f6ff', c2: '#9fe3ff', c3: '#5bc8ff', hue0: 190, hueSpan: 35, cap: '#5bc8ff', alpha: 1,
+          desc: 'Cool and quick: faster charge and flips, slightly further.' },
+        { id: 'titan', name: 'Titan Slinky', icon: '🦣', cost: 70, size: 2.1, speed: 0.95, reach: 1.85,
+          c1: '#a9c4e6', c2: '#7d9cc4', c3: '#56749c', hue0: 215, hueSpan: 30, cap: '#56749c', alpha: 1,
+          desc: 'Colossal: the longest jumps of any slinky (almost as fast as classic).' },
+        { id: 'cosmic', name: 'Cosmic Slinky', icon: '🌌', cost: 78, size: 1.15, speed: 1.35, reach: 1.35,
+          c1: '#c8a2ff', c2: '#8f5bff', c3: '#5b2ee0', hue0: 240, hueSpan: 130, cap: '#5b2ee0', alpha: 1,
+          desc: 'Star-filled purple coil: fast and far.' },
+        { id: 'void', name: 'Void Slinky', icon: '🕳️', cost: 120, size: 0.85, speed: 2, reach: 1.45,
+          c1: '#7a6bb0', c2: '#43367a', c3: '#1e1638', hue0: 280, hueSpan: 70, cap: '#1e1638', alpha: 1,
+          desc: 'The ultimate slinky: fastest charge and flips, and huge jumps.' }
+      ];
       // Quick Spring: faster charge and faster arch/flip hops as it levels up (levels 1-10).
       function quickChargeMul(lv) { return Math.min(11.8, 1 + 1.2 * lv); } // Lv 10: full charge in ~3 frames
       function quickHopMul(lv) { return Math.min(4.6, 1 + 0.45 * lv); }     // Lv 10: hops ~4.6x faster
@@ -378,6 +459,9 @@
       let runTime = 0;               // seconds elapsed in the current run
       let leaderboards = {};         // level index -> sorted best times (seconds), max LB_SIZE per level
       let starCount = 0;             // total stars collected (saved in localStorage, shown in the ⭐ pill)
+      let skinOwned = ['classic'];   // slinky ids unlocked in the Slinky Shop (paid with stars)
+      let skinSelected = 'classic';  // slinky currently in use
+      let shopTab = 'upgrades';      // which shop tab is open: 'upgrades' | 'slinkies'
       let trophies = 0;              // spendable trophy balance (earned by winning, spent in the shop)
       let upgrades = { shield: 0, spring: 0, quick: 0, tip: 0, chill: 0 }; // owned upgrade levels (saved in localStorage)
       let shieldLeft = 0;            // shields left for the current run
@@ -511,7 +595,7 @@
             // Phase 2: leading end stays planted on the landing stair; the trailing end
             // vaults up and over the arch and lands as the new top (end-over-end flip).
             const w = (u - ARCH_PHASE) / (1 - ARCH_PHASE);
-            const t1x = hp.a1x, t1y = hp.a1y - SLINKY_H;
+            const t1x = hp.a1x, t1y = hp.a1y - (hp.h0 || slinkyH());
             const cx = t1x / 2 + hp.dir * 22;
             const cy = t1y / 2 - (58 + 24 * hp.power + 14 * Math.min(hp.span, 2.2));
             const q = 1 - w;
@@ -533,7 +617,7 @@
         slinky.hop = null;
         slinky.compressing = false;
         slinky.compression = 0;
-        slinky.height = SLINKY_H;
+        slinky.height = slinkyH();
         slinky.heightV = 0;
         slinky.lean = 0;
         slinky.leanV = 0;
@@ -685,6 +769,27 @@
       function saveStars() {
         try { localStorage.setItem(STAR_KEY, String(starCount)); } catch (e) { /* storage unavailable */ }
       }
+
+      // ---------- Slinky skin helpers ----------
+      function loadSkins() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(SKIN_KEY) || '{}') || {};
+          const ids = new Set(SKINS.map(s => s.id));
+          const owned = Array.isArray(raw.owned) ? raw.owned.filter(id => ids.has(id)) : [];
+          if (!owned.includes('classic')) owned.push('classic');
+          skinOwned = owned;
+          skinSelected = (ids.has(raw.selected) && owned.includes(raw.selected)) ? raw.selected : 'classic';
+        } catch (e) {
+          skinOwned = ['classic'];
+          skinSelected = 'classic';
+        }
+      }
+      function saveSkins() {
+        try { localStorage.setItem(SKIN_KEY, JSON.stringify({ owned: skinOwned, selected: skinSelected })); } catch (e) { /* storage unavailable */ }
+      }
+      function skinById(id) { return SKINS.find(s => s.id === id) || SKINS[0]; }
+      function currentSkin() { return skinById(skinSelected); }
+      function slinkyH() { return SLINKY_H * currentSkin().size; } // standing coil height for the selected slinky
 
       // ---------- Rebirth + level progress + level menu ----------
       function loadRebirth() {
@@ -965,26 +1070,93 @@
       }
 
       function renderShop() {
-        shopBalance.textContent = 'You have 🏆 ' + trophies + (trophies === 1 ? ' trophy' : ' trophies');
+        const onSkins = shopTab === 'slinkies';
+        shopTabUp.classList.toggle('current', !onSkins);
+        shopTabSk.classList.toggle('current', onSkins);
+        shopTitle.textContent = onSkins ? 'SLINKY SHOP' : 'UPGRADES';
         let html = '';
-        for (const u of UPGRADES) {
-          const lv = upgrades[u.id] || 0;
-          const maxed = lv >= u.costs.length;
-          const cost = maxed ? 0 : u.costs[lv];
-          const canBuy = !maxed && trophies >= cost;
-          let label, cls = 'up-buy', disabled = '';
-          if (maxed) { label = 'OWNED'; cls += ' owned'; disabled = ' disabled'; }
-          else if (canBuy) { label = 'Buy · 🏆 ' + cost; }
-          else { label = 'Need 🏆 ' + cost; disabled = ' disabled'; }
-          html += '<div class="up-item' + (maxed ? ' owned' : '') + '">' +
-            '<div class="up-ico" aria-hidden="true">' + u.icon + '</div>' +
-            '<div class="up-info"><div class="up-name">' + u.name +
-            ' <span class="up-lvl">Lv ' + lv + '/' + u.costs.length + '</span></div>' +
-            '<div class="up-desc">' + u.desc + '</div></div>' +
-            '<button type="button" class="' + cls + '" data-up="' + u.id + '"' + disabled + '>' + label + '</button>' +
-            '</div>';
+        if (onSkins) {
+          // ----- Slinky Shop: buy & pick different slinkies with ⭐ stars -----
+          shopBalance.textContent = 'You have ⭐ ' + starCount + (starCount === 1 ? ' star' : ' stars');
+          shopHint.textContent = 'Collect stars on the stairs, then spend them on a new slinky. Each one changes your speed, jump reach and size — pick your favourite!';
+          for (const sk of SKINS) {
+            const owned = skinOwned.includes(sk.id);
+            const selected = skinSelected === sk.id;
+            let label, cls = 'up-buy', disabled = '';
+            if (selected) { label = 'SELECTED'; cls += ' selected-btn'; disabled = ' disabled'; }
+            else if (owned) { label = 'SELECT'; cls += ' owned'; }
+            else if (starCount >= sk.cost) { label = 'Buy · ⭐ ' + sk.cost; }
+            else { label = 'Need ⭐ ' + sk.cost; disabled = ' disabled'; }
+            const stats = 'Size ×' + sk.size + ' · Speed ×' + sk.speed + ' · Reach ×' + sk.reach;
+            html += '<div class="up-item' + (selected ? ' selected' : (owned ? ' owned' : '')) + '">' +
+              '<div class="up-ico" aria-hidden="true">' + sk.icon + '</div>' +
+              '<div class="up-info"><div class="up-name">' + sk.name +
+              (selected ? ' <span class="up-lvl">IN USE</span>' : (owned ? ' <span class="up-lvl">OWNED</span>' : '')) +
+              '</div><div class="up-desc">' + sk.desc + '</div>' +
+              '<div class="sk-stats">' + stats + '</div></div>' +
+              '<button type="button" class="' + cls + '" data-skin="' + sk.id + '"' + disabled + '>' + label + '</button>' +
+              '</div>';
+          }
+        } else {
+          // ----- Upgrades shop: spend 🏆 trophies on upgrades -----
+          shopBalance.textContent = 'You have 🏆 ' + trophies + (trophies === 1 ? ' trophy' : ' trophies');
+          shopHint.textContent = 'Win runs to earn trophies, then spend them here. Upgrades are saved for every run.';
+          for (const u of UPGRADES) {
+            const lv = upgrades[u.id] || 0;
+            const maxed = lv >= u.costs.length;
+            const cost = maxed ? 0 : u.costs[lv];
+            const canBuy = !maxed && trophies >= cost;
+            let label, cls = 'up-buy', disabled = '';
+            if (maxed) { label = 'OWNED'; cls += ' owned'; disabled = ' disabled'; }
+            else if (canBuy) { label = 'Buy · 🏆 ' + cost; }
+            else { label = 'Need 🏆 ' + cost; disabled = ' disabled'; }
+            html += '<div class="up-item' + (maxed ? ' owned' : '') + '">' +
+              '<div class="up-ico" aria-hidden="true">' + u.icon + '</div>' +
+              '<div class="up-info"><div class="up-name">' + u.name +
+              ' <span class="up-lvl">Lv ' + lv + '/' + u.costs.length + '</span></div>' +
+              '<div class="up-desc">' + u.desc + '</div></div>' +
+              '<button type="button" class="' + cls + '" data-up="' + u.id + '"' + disabled + '>' + label + '</button>' +
+              '</div>';
+          }
         }
         shopList.innerHTML = html;
+      }
+
+      // Buy a slinky with stars (or switch to one you already own).
+      function buyOrSelectSkin(id) {
+        const sk = SKINS.find(s => s.id === id);
+        if (!sk || skinSelected === id) return;
+        if (skinOwned.includes(id)) {
+          skinSelected = id;
+          saveSkins();
+          skinChanged();
+          showToast(sk.icon + ' ' + sk.name + ' selected!');
+          renderShop();
+          return;
+        }
+        if (starCount < sk.cost) {
+          showToast('Not enough stars — collect ⭐ on the stairs to earn more!');
+          return;
+        }
+        starCount -= sk.cost;
+        skinOwned.push(id);
+        skinSelected = id;
+        saveStars();
+        saveSkins();
+        skinChanged();
+        showToast(sk.icon + ' ' + sk.name + ' unlocked and equipped!');
+        renderShop();
+      }
+
+      // A different slinky was picked: re-fit its height, rebuild its coil and re-centre it.
+      function skinChanged() {
+        if (!bossActive) {
+          if (slinky.mode === 'idle') { slinky.height = slinkyH(); slinky.heightV = 0; }
+          slinky.lean = 0; slinky.leanV = 0;
+          updateSlinkyNodes();
+          centerCameraOnSlinky();
+        }
+        updateUI();
       }
 
       function buyUpgrade(id) {
@@ -1008,8 +1180,9 @@
         renderShop();
       }
 
-      function openShop() {
+      function openShop(tab) {
         if (shopOpen || levelsOpen) return;
+        shopTab = tab === 'slinkies' ? 'slinkies' : 'upgrades';
         shopOpen = true;
         pauseStamp = performance.now();
         // cancel any charge in progress so closing the shop never launches a jump
@@ -1255,11 +1428,15 @@
         const dir = slinky.dir || 1;
         const cur = currentStepAt(slinky.x);
         const springLv = upgrades.spring || 0; // Super Spring (0-10): further + higher jumps per level
+        const sk = currentSkin();
         // 1 stair on a quick tap; a full squish goes 3 stairs down / 2 up at Lv 0,
-        // growing smoothly to 8 down / 5 up at Lv 10.
+        // growing smoothly to 8 down / 5 up at Lv 10 — and the slinky's "reach" multiplier
+        // stretches it further (giant/titan slinkies jump a lot further). Capped so every
+        // arch still fits on screen.
         let count = dir === 1
-          ? 1 + Math.round(power * springDownFactor(springLv))
-          : 1 + Math.round(power * springUpFactor(springLv));
+          ? 1 + Math.round(power * springDownFactor(springLv) * sk.reach)
+          : 1 + Math.round(power * springUpFactor(springLv) * sk.reach);
+        count = Math.min(count, dir === 1 ? MAX_HOP_DOWN : MAX_HOP_UP);
         let target = null;
         while (count >= 1 && cur) {
           const s = stepByIndex(cur.index + dir * count);
@@ -1289,10 +1466,12 @@
         const dx = x1 - slinky.x, dy = y1 - slinky.y;
         const chord = Math.hypot(dx, dy);
         const quickLv = upgrades.quick || 0; // Quick Spring (0-10): faster charge + faster arch/flip
+        const hopSpeed = quickHopMul(quickLv) * sk.speed; // the slinky's speed stat speeds up flips too
         const baseDur = HOP_BASE_FRAMES + HOP_STEP_FRAMES * count + 4 * power + 1.5 * springLv * (0.5 + power);
         slinky.hop = {
           t: 0,
-          dur: Math.max(10, Math.round(baseDur / quickHopMul(quickLv))),
+          dur: Math.max(9, Math.round(baseDur / hopSpeed)),
+          h0: slinkyH(),          // full standing height of this slinky (used for the flip arc)
           dir: dir,
           a1x: dx,
           a1y: dy,
@@ -1316,7 +1495,7 @@
         slinky.x += hp.a1x;
         slinky.y += hp.a1y;
         // Squash on impact, then the spring bounces it back up (springy overshoot).
-        slinky.height = SLINKY_H * 0.60;
+        slinky.height = slinkyH() * 0.60;
         slinky.heightV = -0.5;
         slinky.lean = 0;
         slinky.leanV = hp.dir * (0.9 + hp.power * 0.8);
@@ -1422,21 +1601,36 @@
       });
       rebirthMaxBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 
-      // Upgrades shop buttons
-      upgradesBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
+      // Shop buttons (the same modal has two tabs: Upgrades for trophies, Slinky Shop for stars)
+      upgradesBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop('upgrades'); });
       upgradesBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-      shopBtnCard.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
+      shopBtnCard.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop('upgrades'); });
       shopBtnCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+      slinkyBtnCard.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop('slinkies'); });
+      slinkyBtnCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+      starPill.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openShop('slinkies'); }); // tap the ⭐ pill to open the Slinky Shop
+      shopTabUp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); shopTab = 'upgrades'; renderShop(); });
+      shopTabSk.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); shopTab = 'slinkies'; renderShop(); });
       shopClose.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeShop(); });
       shopClose.addEventListener('pointerdown', (e) => e.stopPropagation());
       shopCard.addEventListener('pointerdown', (e) => e.stopPropagation());
       shopEl.addEventListener('click', (e) => { if (e.target === shopEl) closeShop(); }); // click the dim backdrop to close
       shopList.addEventListener('click', (e) => {
-        const b = e.target.closest ? e.target.closest('button[data-up]') : null;
-        if (!b || b.disabled) return;
-        e.preventDefault();
-        e.stopPropagation();
-        buyUpgrade(b.getAttribute('data-up'));
+        const up = e.target.closest ? e.target.closest('button[data-up]') : null;
+        if (up) {
+          if (up.disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+          buyUpgrade(up.getAttribute('data-up'));
+          return;
+        }
+        const sk = e.target.closest ? e.target.closest('button[data-skin]') : null;
+        if (sk) {
+          if (sk.disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+          buyOrSelectSkin(sk.getAttribute('data-skin'));
+        }
       });
 
       // Level menu + next level / retry buttons
@@ -1801,7 +1995,7 @@
         // Quick Spring multiplies the charge rate so it springs up much faster.
         const quickLv = upgrades.quick || 0;
         if (slinky.compressing && slinky.mode === 'idle') {
-          slinky.compression = clamp(slinky.compression + CHARGE_RATE * quickChargeMul(quickLv), 0, 1);
+          slinky.compression = clamp(slinky.compression + CHARGE_RATE * quickChargeMul(quickLv) * currentSkin().speed, 0, 1);
         } else if (!slinky.compressing) {
           slinky.compression *= 0.85;
           if (slinky.compression < 0.01) slinky.compression = 0;
@@ -1823,7 +2017,7 @@
           const stiff = 1 + 0.35 * qw;                                   // faster bounce-back
           const hDamp = Math.pow(0.78, 1 + 0.30 * qw);                   // and quicker to settle
           const lDamp = Math.pow(0.80, 1 + 0.30 * qw);
-          const targetH = SLINKY_H * (1 - 0.58 * slinky.compression);
+          const targetH = slinkyH() * (1 - 0.58 * slinky.compression);
           slinky.heightV += (targetH - slinky.height) * 0.22 * stiff;
           slinky.heightV *= hDamp;
           slinky.height += slinky.heightV;
@@ -1854,13 +2048,14 @@
         updateHazards();
 
         for (const st of stars) st.bob += 0.06;
+        const pickR = 32 * clamp(currentSkin().size, 0.8, 1.35); // bigger slinkies grab stars a little further away
         for (const st of stars) {
           if (st.got) continue;
           const sy = st.y + Math.sin(st.bob) * 5;
           const c2 = slinkyCenter();
           const dx = c2.x - st.x;
           const dy = c2.y - sy;
-          if (dx * dx + dy * dy < 32 * 32) {
+          if (dx * dx + dy * dy < pickR * pickR) {
             st.got = true;
             // Collecting a star adds 1 to the star counter (it no longer inflates the step score).
             starCount++;
@@ -3538,12 +3733,21 @@
         if (!nodes.length) return;
         const n = nodes.length;
         const dir = slinky.dir || 1;
+        const sk = currentSkin();
+        const k = sk.size;
+
+        // Outer save: lets Ghost slinkies (alpha < 1) be see-through. The slinky's SIZE comes from
+        // scaling the coil's thickness/rings/caps/face by k below — NOT the node positions (those
+        // already follow the hop arc; scaling them would stretch the arch off-screen for the
+        // Giant/Titan slinkies). Colours come from the skin too.
+        ctx.save();
+        if (sk.alpha < 1) ctx.globalAlpha = sk.alpha;
 
         // Shadow under the base
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.15)';
         ctx.beginPath();
-        ctx.ellipse(slinky.x, slinky.y + 4, 23, 6.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(slinky.x, slinky.y + 4, 23 * k, 6.5 * k, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
@@ -3581,18 +3785,18 @@
           ctx.lineTo(nodes[n - 1].x, nodes[n - 1].y);
         };
         ctx.strokeStyle = '#2b2b2b';
-        ctx.lineWidth = 20;
+        ctx.lineWidth = 20 * k;
         bodyPath(); ctx.stroke();
         const grad = ctx.createLinearGradient(nodes[0].x, nodes[0].y, nodes[n - 1].x, nodes[n - 1].y);
-        grad.addColorStop(0, '#ff8fd0');
-        grad.addColorStop(0.5, '#ff6ac2');
-        grad.addColorStop(1, '#f06ad8');
+        grad.addColorStop(0, sk.c1);
+        grad.addColorStop(0.5, sk.c2);
+        grad.addColorStop(1, sk.c3);
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 14;
+        ctx.lineWidth = 14 * k;
         bodyPath(); ctx.stroke();
 
         // Coil rings along the body (wide when squished, narrow when stretched into the arch)
-        const baseSpacing = SLINKY_H / (n - 1);
+        const baseSpacing = slinkyH() / (n - 1);
         for (let i = 0; i < n; i++) {
           const p = nodes[i];
           const a = nodes[Math.max(0, i - 1)];
@@ -3600,13 +3804,13 @@
           const ang = Math.atan2(b.y - a.y, b.x - a.x);
           const span = Math.hypot(b.x - a.x, b.y - a.y) / ((i === 0 || i === n - 1) ? 1 : 2);
           const stretch = clamp(span / baseSpacing, 0.35, 3.2);
-          const rx = clamp(SLINKY_W * (1.26 - 0.30 * (stretch - 1)), 8.5, 21);
-          const ry = clamp(span * 1.0, 1.9, 6.0); // thin stacked coils when squished, wide loops when stretched
-          const hue = (295 + (i / (n - 1)) * 80) % 360;
+          const rx = clamp(SLINKY_W * k * (1.26 - 0.30 * (stretch - 1)), 8.5 * k, 21 * k);
+          const ry = clamp(span * 1.0, 1.9 * k, 6.0 * k); // thin stacked coils when squished, wide loops when stretched
+          const hue = (sk.hue0 + (i / (n - 1)) * sk.hueSpan) % 360;
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(ang + Math.PI / 2);
-          ctx.lineWidth = 2.8;
+          ctx.lineWidth = 2.8 * Math.min(k, 1.8);
           ctx.strokeStyle = '#2b2b2b';
           ctx.fillStyle = `hsla(${hue}, 85%, 70%, 0.6)`;
           ctx.beginPath();
@@ -3615,7 +3819,7 @@
           ctx.stroke();
           // front shine
           ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = 1.8 * Math.min(k, 1.8);
           ctx.beginPath();
           ctx.ellipse(-rx * 0.2, -ry * 0.1, rx * 0.45, ry * 0.42, 0, Math.PI * 1.05, Math.PI * 1.85);
           ctx.stroke();
@@ -3630,14 +3834,14 @@
           ctx.rotate(ang);
           ctx.fillStyle = tint;
           ctx.strokeStyle = '#2b2b2b';
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3 * Math.min(k, 1.8);
           ctx.beginPath();
-          ctx.ellipse(0, 0, 7, SLINKY_W * 0.92, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, 7 * k, SLINKY_W * 0.92 * k, 0, 0, Math.PI * 2);
           ctx.fill(); ctx.stroke();
           ctx.restore();
         }
         // Only the bottom end gets a cap; the top stays open so the face reads clearly.
-        endCap(nodes[n - 1], nodes[n - 2], '#e86ad8');
+        endCap(nodes[n - 1], nodes[n - 2], sk.cap);
 
         // Apex of the coil: top of the standing coil, or crown of the arch
         let fi = 0;
@@ -3645,26 +3849,33 @@
           if (nodes[i].y < nodes[fi].y) fi = i;
         }
         const fnode = nodes[fi];
+        // Face, scaled by the slinky's size around its anchor on the coil's apex.
+        ctx.save();
+        ctx.translate(fnode.x, fnode.y - 1);
+        ctx.scale(k, k);
+        ctx.translate(-fnode.x, -(fnode.y - 1));
         drawFace(fnode.x, fnode.y - 1, face, dir, slinky.compression, slinky.blink > 0);
+        ctx.restore();
 
         // Speed lines while flying through the air
         if (slinky.mode === 'hop' && slinky.hop) {
           const u = clamp(slinky.hop.t / slinky.hop.dur, 0, 1);
           const sp = Math.sin(Math.PI * u);
           ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3 * Math.min(k, 1.5);
           ctx.lineCap = 'round';
-          for (let k = 0; k < 3; k++) {
-            const oy = -16 + k * 14;
-            const len = 12 + 16 * sp + k * 3;
-            const x0 = fnode.x - dir * (28 + 8 * k);
+          for (let j = 0; j < 3; j++) {
+            const oy = (-16 + j * 14) * k;
+            const len = (12 + 16 * sp + j * 3) * k;
+            const x0 = fnode.x - dir * (28 + 8 * j) * k;
             ctx.beginPath();
             ctx.moveTo(x0, fnode.y + oy);
-            ctx.lineTo(x0 - dir * len, fnode.y + oy + 2 * Math.sin(u * 10 + k));
+            ctx.lineTo(x0 - dir * len, fnode.y + oy + 2 * Math.sin(u * 10 + j));
             ctx.stroke();
           }
         }
-        ctx.restore();
+        ctx.restore(); // inner slinky block (jitter/skin)
+        ctx.restore(); // outer alpha block
       }
 
       function drawParticles() {
@@ -3938,6 +4149,7 @@
       leaderboards = loadLeaderboards();
       trophies = loadTrophies();
       starCount = loadStars();
+      loadSkins();
       upgrades = loadUpgrades();
       loadRebirth();
       loadLevelProgress();
